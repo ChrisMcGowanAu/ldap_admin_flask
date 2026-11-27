@@ -39,6 +39,23 @@ ADMIN_UID_ALLOWLIST = ["adminuser"]
 
 
 # -----------------------------------------------------------------------------
+# Student password generation
+# -----------------------------------------------------------------------------
+
+# Style used when the UI or bulk import asks for a "kid" password.
+#   "passphrase" - four short words + digits + symbol (recommended, ~53 bits)
+#   "legacy"     - old adjective+noun+number scheme (~17 bits)
+KID_PASSWORD_STYLE = "passphrase"
+
+# Number of words in a passphrase. 4 gives about 53 bits; 3 gives about 40 bits
+# and is shorter for systems with a tight length limit.
+KID_PASSWORD_WORDS = 4
+
+# Number of trailing digits. 3 is recommended; 2 is acceptable with 3 words.
+KID_PASSWORD_DIGITS = 3
+
+
+# -----------------------------------------------------------------------------
 # LDAP connection / directory layout
 # -----------------------------------------------------------------------------
 

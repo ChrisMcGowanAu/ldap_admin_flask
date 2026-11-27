@@ -16,3 +16,7 @@ ignore = ["F403", "E501"]
 "ldap_utils.py" = ["F401", "F403"]
 "ldap_queries.py" = ["F401", "F403"]
 
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
