@@ -13,8 +13,8 @@ Important:
 from __future__ import annotations
 
 import datetime
+import stat
 from typing import Any, Dict, Optional
-
 
 # -----------------------------------------------------------------------------
 # Flask / application behaviour
@@ -135,8 +135,8 @@ GRAD_YEAR_CLASS_DIR_TEMPLATE = "class{gidNumber}"
 # Create home directories on the filesystem when creating users. This only works
 # when the Flask/Gunicorn service account has suitable permissions, or when the
 # path is mounted with permissions that allow creation.
-CREATE_HOME_DIR = False
-HOME_DIR_MODE = 0700
+CREATE_HOME_DIR = True
+HOME_DIR_MODE = stat.S_IRWXU
 
 
 # -----------------------------------------------------------------------------
@@ -211,8 +211,8 @@ NEW_USERS_AUDIT_DIR = "/var/lib/ldap_admin_flask/audit"
 
 # Suggested permissions for directories containing generated password/account
 # records, if your site uses those workflows:
-#   directory: root-owned, mode 0700
-#   files:     root-owned, mode 0600
+#   directory: root-owned, mode 700
+#   files:     root-owned, mode 600
 
 
 # -----------------------------------------------------------------------------
