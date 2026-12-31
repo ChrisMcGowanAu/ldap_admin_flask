@@ -55,7 +55,10 @@ def ldap_users_in_group(
         return None, "Enter a group name or gidNumber."
 
     numeric = query.isdecimal()
-    lookup = f"gidNumber={int(query)}" if numeric else f"cn={escape_filter_chars(query)}"
+    try:
+        lookup = f"gidNumber={int(query)}" if numeric else f"cn={escape_filter_chars(query)}"
+    except ValueError:
+        return None, "Invalid gidNumber."
     try:
         conn = get_service_connection()
     except Exception as exc:
@@ -63,6 +66,7 @@ def ldap_users_in_group(
         return None, f"Service bind failed: {exc}"
 
     try:
+
         def search(base, ldap_filter, attributes, size_limit=0):
             conn.search(
                 search_base=base,
@@ -134,12 +138,13 @@ def ldap_users_in_group(
                 )
                 collect(search(config.LDAP_USER_BASE_DN, f"(|{filters})", attrs), member_lookup=True)
 
-        return {
+        result = {
             "gid": gid,
             "cn": cn,
             "users": sorted(rows.values(), key=lambda row: row["uid"].lower()),
             "missing_uids": sorted(members - found_members) if membership != "primary" else [],
-        }, "OK"
+        }
+        return result, "OK"
     except Exception as exc:
         logger.error("Error in ldap_users_in_group: %s", exc)
         return None, f"Group membership lookup failed: {exc}"

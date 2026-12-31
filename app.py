@@ -1358,12 +1358,16 @@ def group_users():
         if result is None:
             flash(message, "danger")
         elif request.form.get("action") == "export":
-            data, filename = build_group_membership_export(result, membership)
-            return Response(
-                data,
-                mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-            )
+            try:
+                data, filename = build_group_membership_export(result, membership)
+                return Response(
+                    data,
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                )
+            except Exception as exc:
+                logger.error("Group membership export failed: %s", exc)
+                flash(f"Group export failed: {exc}", "danger")
 
     try:
         groups_for_select = ldap_list_posix_groups_for_select()

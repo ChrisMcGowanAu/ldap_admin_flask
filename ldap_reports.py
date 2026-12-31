@@ -142,6 +142,9 @@ def _sheet_xml(rows: list[list[Any]]) -> str:
         10: 18,  # loginShell
         11: 55,  # dn
     }
+    if rows[0] != HEADERS:
+        widths = {"cn": 28, "homeDirectory": 42, "dn": 55, "requestedMembership": 24}
+        col_widths = {idx: widths.get(name, 20) for idx, name in enumerate(rows[0], 1)}
     cols = "".join(
         f'<col min="{idx}" max="{idx}" width="{width}" customWidth="1"/>'
         for idx, width in col_widths.items()
@@ -277,9 +280,7 @@ def _app_xml(sheet_names: list[str]) -> str:
     )
 
 
-def _make_xlsx(
-    sheets: list[dict[str, Any]], title: str = "LDAP users by primary group"
-) -> bytes:
+def _make_xlsx(sheets: list[dict[str, Any]], title: str = "LDAP users by primary group") -> bytes:
     out = io.BytesIO()
     created = datetime.now(timezone.utc)
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -531,7 +532,19 @@ def build_group_membership_export(result: dict[str, Any], membership: str) -> tu
                 membership,
             ]
         )
-    sheets = [{"name": "Members", "rows": rows}]
+    sheets = [
+        {"name": "Members", "rows": rows},
+        {
+            "name": "Selection",
+            "rows": [
+                ["Property", "Value"],
+                ["Group", result["cn"] or "(missing group object)"],
+                ["GID", result["gid"]],
+                ["Membership", membership],
+                ["Users", len(result["users"])],
+            ],
+        },
+    ]
     if result["missing_uids"]:
         sheets.append(
             {
