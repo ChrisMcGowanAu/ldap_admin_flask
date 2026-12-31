@@ -16,6 +16,7 @@ This project was originally built for Lorien Novalis School in NSW, Australia, t
 - Bulk import users from CSV.
 - Bulk change passwords from CSV.
 - Manage supplementary `memberUid` groups.
+- Browse primary, secondary or combined group membership by name or GID, and export the selected group to Excel.
 - Bulk add users to supplementary groups from CSV.
 - Audit primary `gidNumber` / `posixGroup` / `memberUid` consistency.
 - Export users to an XLSX spreadsheet grouped by primary group.
@@ -46,7 +47,7 @@ Audit primary `gidNumber`, missing `posixGroup` objects, and supplementary `memb
 
 ![Group audit](docs/screenshots/ldap_group_audit.png)
 
-### Manage User Groups
+### Group Membership
 
 Add or remove supplementary groups for individual users, or bulk add group memberships from a CSV file.
 
@@ -66,7 +67,7 @@ Start in TEST mode.
 
 ## Installation
 
-See [INSTALL.md](INSTALL.md).
+See [INSTALL.md](INSTALL.md) for installation and upgrade instructions, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Configuration
 
