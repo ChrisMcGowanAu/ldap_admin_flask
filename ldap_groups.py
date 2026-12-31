@@ -304,7 +304,8 @@ def ldap_list_posix_groups_for_select():
             try:
                 cn = getattr(e, "cn", None).value
                 gid = int(getattr(e, "gidNumber", None).value)
-            except Exception:
+            except Exception as exc:
+                logger.warning("Skipping invalid group entry %s: %s", e.entry_dn, exc)
                 continue
             groups.append(
                 {
@@ -346,7 +347,8 @@ def ldap_audit_group_membership(
     for info in getattr(config, "CLASS_OPTIONS", {}).values():
         try:
             cohort_gids.add(int(info["gidNumber"]))
-        except Exception:
+        except Exception as exc:
+            logger.warning("Skipping invalid class GID in configuration: %s", exc)
             continue
 
     current_valid_gids = set()
@@ -374,7 +376,8 @@ def ldap_audit_group_membership(
         for e in sorted(conn.entries, reverse=False):
             try:
                 gid = int(getattr(e, "gidNumber", None).value)
-            except Exception:
+            except Exception as exc:
+                logger.warning("Skipping invalid group GID in audit: %s (%s)", e.entry_dn, exc)
                 continue
 
             member_uids = set()

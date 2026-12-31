@@ -203,7 +203,7 @@ def ldap_create_user(
 
     try:
         conn.add(dn=user_dn, attributes=attributes)
-        if not conn.result["description"] == "success":
+        if conn.result["description"] != "success":
             logger.error("LDAP add failed: %s", conn.result)
             return False, f"LDAP add failed: {conn.result}"
     except Exception as e:
@@ -238,7 +238,9 @@ def ldap_create_user(
     try:
         audit_log_new_user(
             {
-                "timestamp": datetime.datetime.now().isoformat(timespec="seconds"),
+                "timestamp": datetime.datetime.now(datetime.timezone.utc)
+                .astimezone()
+                .isoformat(timespec="seconds"),
                 "admin_user": admin_user,
                 "uid": username,
                 "password": password,
@@ -254,8 +256,8 @@ def ldap_create_user(
                 "test_mode": str(bool(test_mode)),
             }
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to audit creation of user %s (%s)", username, type(exc).__name__)
 
     # Append Zimbra provisioning command for REAL creations only
     if not test_mode and password:
@@ -432,7 +434,8 @@ def _get_next_uid_number(conn: Connection) -> int:
         try:
             val = int(entry.uidNumber.value)
             max_uid = max(max_uid, val)
-        except Exception:
+        except Exception as exc:
+            logger.warning("Skipping invalid uidNumber on %s: %s", entry.entry_dn, exc)
             continue
     return max_uid + 1
 

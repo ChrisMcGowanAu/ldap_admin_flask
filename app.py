@@ -391,14 +391,14 @@ def _normalise_class_for_import(raw: str) -> str | None:
 
     # If it's a digit (7..12), try to match against the numeric part of keys
     if raw.isdigit():
-        for key in config.CLASS_OPTIONS.keys():
+        for key in config.CLASS_OPTIONS:
             # Extract digits from key, e.g. "Class 12" -> "12"
             digits = "".join(ch for ch in str(key) if ch.isdigit())
             if digits == raw:
                 return key
 
     # As a very last resort, try matching substring in the key itself
-    for key in config.CLASS_OPTIONS.keys():
+    for key in config.CLASS_OPTIONS:
         if raw in str(key):
             return key
 

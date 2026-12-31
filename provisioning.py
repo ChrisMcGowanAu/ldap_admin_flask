@@ -96,7 +96,7 @@ def _append_zimbra_command(
         try:
             st = os.stat(script_path)
             os.chmod(script_path, st.st_mode | 0o111)  # add +x
-        except Exception:
-            pass
+        except OSError as exc:
+            logger.warning("Could not make Zimbra provisioning script executable: %s", exc)
     except Exception as e:
         logger.error("Failed to append Zimbra command: %s", e)

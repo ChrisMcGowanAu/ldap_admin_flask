@@ -4,7 +4,7 @@ import io
 import re
 import zipfile
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -249,7 +249,7 @@ def _styles_xml() -> str:
 
 
 def _core_xml(created: datetime) -> str:
-    stamp = created.replace(microsecond=0).isoformat() + "Z"
+    stamp = created.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
@@ -279,7 +279,7 @@ def _app_xml(sheet_names: list[str]) -> str:
 
 def _make_xlsx(sheets: list[dict[str, Any]]) -> bytes:
     out = io.BytesIO()
-    created = datetime.utcnow()
+    created = datetime.now(timezone.utc)
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("[Content_Types].xml", _content_types_xml(len(sheets)))
         zf.writestr("_rels/.rels", _root_rels_xml())
@@ -490,7 +490,7 @@ def build_users_by_primary_group_export() -> tuple[bytes, str, dict[str, int]]:
             "duplicate_primary_group_gids": len(duplicate_gids),
             "bad_group_objects": bad_groups,
         }
-        stamp = datetime.now().strftime("%Y%m%d_%H%M")
+        stamp = datetime.now(timezone.utc).astimezone().strftime("%Y%m%d_%H%M")
         filename = f"ldap_users_by_primary_group_{stamp}.xlsx"
         return _make_xlsx(sheets), filename, stats
 
