@@ -1,5 +1,7 @@
 from typing import Any
 
+from ldap3.utils.dn import escape_rdn
+
 from ldap_core import (
     MODIFY_ADD,
     MODIFY_DELETE,
@@ -49,56 +51,69 @@ def ldap_group_exists(cn: str):
         return False, "cn not Found"
 
 
-def ldap_create_group(cn: str, gid_number: int, test_mode: bool = False):
-    """
-    Create a posixGroup with cn + gidNumber.
-    Warn if cn exists or gidNumber already used.
-    """
+def ldap_create_group(cn: str, gid_number: int, test_mode: bool = False) -> tuple[bool, str]:
+    """Create a posixGroup only after an exact CN/GID uniqueness check."""
     name = (cn or "").strip()
     if not name:
         return False, "Empty cn"
 
     try:
         gid = int(gid_number)
-    except Exception:
+    except (TypeError, ValueError):
+        return False, f"Invalid gidNumber: {gid_number!r}"
+    if gid < 0:
         return False, f"Invalid gidNumber: {gid_number!r}"
 
-    # cn exists?
-    existing, _ = ldap_group_details(name)
-    if existing:
-        return (
-            False,
-            f"Group {name} already exists (gidNumber={existing.get('gidNumber')}).",
-        )
-
-    # gid exists?
-    # In this case we only want to check a single (exact match) group
-    gid_matches, _ = ldap_group_exists(str(gid))
-    # gid_matches, _ = ldap_search_groups(str(gid), limit=5)
-    if gid_matches:
-        return (
-            False,
-            f"gidNumber {gid} already in use by group {gid_matches[0].get('cn')}.",
-        )
-
-    dn = f"cn={name},{config.LDAP_GROUP_BASE_DN}"
-    attrs = {
-        "objectClass": ["top", "posixGroup"],
-        "cn": name,
-        "gidNumber": str(gid),
-    }
-
-    conn = _get_service_connection()
     try:
+        base = _group_base()
+        conn = _get_service_connection()
+    except Exception as exc:
+        logger.error("Service bind or configuration failed in ldap_create_group: %s", exc)
+        return False, f"Group creation unavailable: {exc}"
+
+    try:
+        safe_name = escape_filter_chars(name)
+        conn.search(
+            search_base=base,
+            search_filter=f"(|(cn={safe_name})(gidNumber={gid}))",
+            search_scope=SUBTREE,
+            attributes=["cn", "gidNumber"],
+            size_limit=2,
+        )
+        # ldap3 may return False for a successful search with no entries.
+        # Check the LDAP result code, not the boolean return from search().
+        if conn.result.get("result") != 0:
+            logger.error("Group uniqueness search failed: %s", conn.result)
+            return False, f"Group uniqueness search failed: {conn.result}"
+
+        if conn.entries:
+            existing = conn.entries[0]
+            existing_cn = existing.cn.value
+            existing_gid = existing.gidNumber.value
+            return (
+                False,
+                f"Group name {name} or gidNumber {gid} already in use "
+                f"by group {existing_cn} (gidNumber={existing_gid}).",
+            )
+
+        dn = f"cn={escape_rdn(name)},{base}"
+        attrs = {
+            "objectClass": ["top", "posixGroup"],
+            "cn": name,
+            "gidNumber": str(gid),
+        }
         if test_mode:
             logger.info("TEST_MODE: would create group %s gid=%s DN=%s", name, gid, dn)
             return True, f"TEST_MODE: would create group {name} gid={gid} ({dn})"
 
         ok = conn.add(dn, attributes=attrs)
-        if not ok or conn.result.get("description") != "success":
+        if not ok or conn.result.get("result") != 0:
             return False, f"LDAP add failed: {conn.result}"
 
         return True, f"Group {name} created (gidNumber={gid})."
+    except Exception as exc:
+        logger.error("Error in ldap_create_group: %s", exc)
+        return False, f"Group creation failed: {exc}"
     finally:
         conn.unbind()
 
