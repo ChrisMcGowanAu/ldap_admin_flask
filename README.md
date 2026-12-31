@@ -73,16 +73,16 @@ See [INSTALL.md](INSTALL.md).
 `config.py` is intentionally not tracked by git. Create it from one of the example files:
 
 ```bash
-cp config_example.py config.py
+install -m 600 config_example.py config.py
 ```
 
 or, for a school-style setup if provided:
 
 ```bash
-cp config_school.py config.py
+install -m 600 config_school.py config.py
 ```
 
-Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, and home-directory style.
+Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, and home-directory style. Keep `config.py` at mode `600`, owned by the account running Gunicorn. Run `./install.sh` as that account (or `./install.sh --dev` to include QA tools).
 
 ## Password generation
 
