@@ -1,78 +1,78 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="card">
-  <h2>Users by Primary Group</h2>
-  <p class="field">
-    View users by primary <code>gidNumber</code>. This checks the user's own
-    <code>gidNumber</code> attribute, not secondary <code>memberUid</code> groups.
+  <h2>Users in a Group</h2>
+  <p class="muted">
+    View primary members, supplementary members, or both. Users are listed once.
   </p>
 
   <form method="post" id="main-form">
-      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
     <div class="field">
-      <label for="group_gid_manual">Group gidNumber</label>
-      <input
-        type="number"
-        id="group_gid_manual"
-        name="group_gid_manual"
-        min="1"
-        value="{{ selected_gid or '' }}"
-      >
+      <label for="group_query">Group name or GID</label>
+      <input type="text" id="group_query" name="group_query"
+             list="group_options" value="{{ query }}" required
+             autocomplete="off" placeholder="e.g. class2027 or 2027">
+      <datalist id="group_options">
+        {% for g in groups_for_select %}
+          <option value="{{ g.gidNumber }}">{{ g.cn }} (gid {{ g.gidNumber }})</option>
+          {% if not (g.cn|string).isdigit() %}
+            <option value="{{ g.cn }}">gid {{ g.gidNumber }}</option>
+          {% endif %}
+        {% endfor %}
+      </datalist>
+      <small class="muted">Enter an exact name or GID, or choose a suggestion.</small>
+    </div>
+
+    <div class="field">
+      <label for="membership">Membership</label>
+      <select id="membership" name="membership">
+        {% for value, label in [('primary', 'Primary'), ('secondary', 'Secondary'), ('both', 'Both')] %}
+          <option value="{{ value }}" {% if membership == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
       <small class="muted">
-        Example: <code>2022</code>, <code>2023</code>, <code>500</code>.
-        This works even if the posixGroup object is missing.
+        Primary: user's gidNumber matches. Secondary: memberUid contains the user and
+        their primary GID differs. Both: either, without duplicates.
       </small>
     </div>
 
-    <div class="field">
-      <label for="group_gid">Or choose an existing posixGroup</label>
-      <select id="group_gid" name="group_gid">
-        <option value="">-- choose group --</option>
-        {% for g in groups_for_select %}
-          <option value="{{ g.gidNumber }}" {% if selected_gid == g.gidNumber %}selected{% endif %}>
-            {{ g.cn }} (gid {{ g.gidNumber }})
-          </option>
-        {% endfor %}
-      </select>
-    </div>
-
     <div class="field-row" style="margin-top: 1rem;">
-      <button type="submit" name="action" value="show" class="btn">
-        Show users
-      </button>
+      <button type="submit" name="action" value="show" class="btn">Show users</button>
+      <button type="submit" name="action" value="export" class="btn">Export Excel</button>
     </div>
   </form>
 
-  {% if users %}
-    <h3>Users with primary gidNumber {{ selected_gid if selected_gid is not none else '' }}</h3>
-    {% if message %}
-      <p class="muted">{{ message }}</p>
+  {% if result is not none %}
+    <h3>{{ result.cn or 'Group object missing' }} (GID {{ result.gid }}):
+        {{ membership|capitalize }} membership ({{ result.users|length }} users)</h3>
+    {% if result.cn is none %}
+      <p class="muted">No posixGroup object exists. Showing users by primary GID only.</p>
     {% endif %}
-
-    <table class="table table-striped">
-      <thead>
-        <tr>
-          <th>uid</th>
-          <th>CN</th>
-          <th>gidNumber</th>
-          <th>homeDirectory</th>
-          <th>DN</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for u in users %}
+    {% if result.missing_uids %}
+      <p class="muted">Unresolved memberUid entries: {{ result.missing_uids|join(', ') }}</p>
+    {% endif %}
+    {% if result.users %}
+      <table class="table table-striped">
+        <thead>
           <tr>
-            <td>{{ u.uid }}</td>
-            <td>{{ u.cn }}</td>
-            <td>{{ u.gidNumber }}</td>
-            <td>{{ u.homeDirectory }}</td>
-            <td><code>{{ u.dn }}</code></td>
+            <th>uid</th><th>CN</th><th>Primary GID</th><th>Membership</th>
+            <th>homeDirectory</th><th>DN</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% elif selected_gid %}
-    <p class="muted">No users found for that primary gidNumber.</p>
+        </thead>
+        <tbody>
+          {% for u in result.users %}
+            <tr>
+              <td>{{ u.uid }}</td><td>{{ u.cn }}</td><td>{{ u.gidNumber }}</td>
+              <td>{{ u.membership|capitalize }}</td>
+              <td>{{ u.homeDirectory }}</td><td><code>{{ u.dn }}</code></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No users found for the selected membership type.</p>
+    {% endif %}
   {% endif %}
 </section>
 {% endblock %}
