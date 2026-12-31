@@ -1,0 +1,6 @@
+# Direct development/QA tools; runtime dependencies remain separately pinned.
+# Update deliberately and run tools/qa.sh before committing.
+black==26.12.0
+isort==9.0.2
+ruff==0.17.8
+pytest==9.2.0

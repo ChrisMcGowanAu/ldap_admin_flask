@@ -66,7 +66,8 @@ venv/bin/python -m pip check
 bash tools/smoke_imports.sh
 
 if "$with_dev"; then
-    venv/bin/python -m pip install black isort ruff pytest
+    venv/bin/python -m pip install -r requirements.locked.txt -r requirements-dev.txt
+    venv/bin/python -m pip check
     bash tools/qa.sh
 fi
 

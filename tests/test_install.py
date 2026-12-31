@@ -14,6 +14,7 @@ def checkout(tmp_path):
     (tmp_path / "config_example.py").write_text("EXAMPLE = True\n", encoding="utf-8")
     (tmp_path / "config_school.py").write_text("SCHOOL = True\n", encoding="utf-8")
     (tmp_path / "requirements.locked.txt").touch()
+    (tmp_path / "requirements-dev.txt").touch()
 
     # Stub dependency installation and smoke/QA checks; never use the network.
     bin_dir = tmp_path / "venv" / "bin"
@@ -73,7 +74,11 @@ def test_install_protects_config_and_preserves_content(checkout, dev):
     calls = (checkout / "calls.log").read_text(encoding="utf-8").splitlines()
     expected = ["-m pip install -r requirements.locked.txt", "-m pip check", "smoke_imports"]
     if dev:
-        expected += ["-m pip install black isort ruff pytest", "qa"]
+        expected += [
+            "-m pip install -r requirements.locked.txt -r requirements-dev.txt",
+            "-m pip check",
+            "qa",
+        ]
     assert calls == expected
 
 

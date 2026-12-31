@@ -132,12 +132,17 @@ Recommended precautions:
 ## Development checks
 
 ```bash
-python -m compileall -q .
-ruff check .
-python -m pytest -q
+venv/bin/python -m pip install -r requirements.locked.txt -r requirements-dev.txt
+tools/qa.sh
 ```
 
-GitHub Actions creates a temporary `config.py` from `config_example.py` for syntax checks.
+Use `tools/format.sh` only when you explicitly want to reformat source code.
+The QA script checks import ordering, formatting, static analysis, module imports
+and unit tests without automatically fixing source files. GitHub Actions uses
+the same direct tool versions and QA script, with an example `config.py` and
+no live LDAP credentials. It runs on branch pushes and pull requests to `main`.
+Development tools are pinned separately from runtime dependencies; transitive
+QA dependencies are not fully locked.
 
 ## Acknowledgements
 

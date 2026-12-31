@@ -83,7 +83,7 @@ the smoke import checks. It does not clone, replace the checkout, copy
 configuration elsewhere, or start/restart Gunicorn or systemd.
 
 For development or testing installations, additionally install the QA tools
-and run all checks:
+pinned in `requirements-dev.txt` and run all checks:
 
 ```bash
 ./install.sh --dev
