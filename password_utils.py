@@ -160,9 +160,7 @@ def _config_choice(name: str, default: str, allowed: set[str]) -> str:
     return value
 
 
-KID_PASSWORD_STYLE = _config_choice(
-    "KID_PASSWORD_STYLE", "passphrase", {"passphrase", "legacy"}
-)
+KID_PASSWORD_STYLE = _config_choice("KID_PASSWORD_STYLE", "passphrase", {"passphrase", "legacy"})
 KID_PASSWORD_WORDS = _config_int("KID_PASSWORD_WORDS", 4, minimum=3)
 KID_PASSWORD_DIGITS = _config_int("KID_PASSWORD_DIGITS", 3, minimum=1)
 
@@ -178,11 +176,7 @@ def kid_password_entropy_bits(
     digits: int = KID_PASSWORD_DIGITS,
 ) -> float:
     """Return the entropy of the generated passphrase in bits."""
-    return (
-        n_words * math.log2(len(KID_WORDS))
-        + digits * math.log2(10)
-        + math.log2(len(SYMBOLS))
-    )
+    return n_words * math.log2(len(KID_WORDS)) + digits * math.log2(10) + math.log2(len(SYMBOLS))
 
 
 def _pick_word1() -> str:

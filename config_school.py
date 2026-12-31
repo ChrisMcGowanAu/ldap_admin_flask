@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import datetime
 import stat
-from typing import Any, Dict, Optional
+from typing import Any
 
 # -----------------------------------------------------------------------------
 # Flask / application behaviour
@@ -161,7 +161,7 @@ DEFAULT_CLASS_OPTION = "Class 12"
 CLASS_GROUP_CN_TEMPLATE = "class{gidNumber}"
 
 
-def get_academic_year(today: Optional[datetime.date] = None) -> int:
+def get_academic_year(today: datetime.date | None = None) -> int:
     """Return the academic year used for graduation-year calculations."""
     if today is None:
         today = datetime.date.today()
@@ -173,8 +173,8 @@ def get_academic_year(today: Optional[datetime.date] = None) -> int:
 
 
 def generate_class_options(
-    today: Optional[datetime.date] = None,
-) -> Dict[str, Dict[str, Any]]:
+    today: datetime.date | None = None,
+) -> dict[str, dict[str, Any]]:
     """
     Build the class/graduation-year mapping.
 
@@ -183,7 +183,7 @@ def generate_class_options(
       Class 11 -> gidNumber 2027 -> home_subdir class2027
     """
     academic_year = get_academic_year(today=today)
-    options: Dict[str, Dict[str, Any]] = {}
+    options: dict[str, dict[str, Any]] = {}
 
     for class_num in range(MAX_CLASS, MIN_CLASS - 1, -1):
         graduation_year = academic_year + (MAX_CLASS - class_num)

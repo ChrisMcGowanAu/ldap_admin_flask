@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from ldap_core import (
     MODIFY_ADD,
@@ -35,6 +35,20 @@ def _user_base() -> str:
     return base
 
 
+def ldap_group_exists(cn: str):
+    """
+    Check if the group exists
+    """
+    name = (cn or "").strip()
+    if not name:
+        return False, "Empty cn"
+    existing, _ = ldap_group_details(name)
+    if existing:
+        return True, "Found cn"
+    else:
+        return False, "cn not Found"
+
+
 def ldap_create_group(cn: str, gid_number: int, test_mode: bool = False):
     """
     Create a posixGroup with cn + gidNumber.
@@ -58,7 +72,9 @@ def ldap_create_group(cn: str, gid_number: int, test_mode: bool = False):
         )
 
     # gid exists?
-    gid_matches, _ = ldap_search_groups(str(gid), limit=5)
+    # In this case we only want to check a single (exact match) group
+    gid_matches, _ = ldap_group_exists(str(gid))
+    # gid_matches, _ = ldap_search_groups(str(gid), limit=5)
     if gid_matches:
         return (
             False,
@@ -354,7 +370,7 @@ def ldap_audit_group_membership(
             attributes=["cn", "gidNumber", "memberUid"],
         )
 
-        groups_by_gid: Dict[int, Dict[str, Any]] = {}
+        groups_by_gid: dict[int, dict[str, Any]] = {}
         for e in sorted(conn.entries, reverse=False):
             try:
                 gid = int(getattr(e, "gidNumber", None).value)
@@ -378,10 +394,10 @@ def ldap_audit_group_membership(
             attributes=["uid", "cn", "gidNumber"],
         )
 
-        missing_by_gid: Dict[int, Dict[str, Any]] = {}
-        missing_memberships: List[Dict[str, Any]] = []
-        skipped_users: List[Dict[str, Any]] = []
-        outside_scope_users: List[Dict[str, Any]] = []
+        missing_by_gid: dict[int, dict[str, Any]] = {}
+        missing_memberships: list[dict[str, Any]] = []
+        skipped_users: list[dict[str, Any]] = []
+        outside_scope_users: list[dict[str, Any]] = []
 
         for e in sorted(conn.entries, reverse=False):
             uid_attr = getattr(e, "uid", None)
@@ -497,7 +513,7 @@ def ldap_audit_group_membership(
         conn.unbind()
 
 
-def ldap_check_user_group_membership(uid: str, gid_number: int) -> Tuple[bool, str, str]:
+def ldap_check_user_group_membership(uid: str, gid_number: int) -> tuple[bool, str, str]:
     """Check whether uid is a memberUid of the group implied by gid_number.
     Returns (ok, message, group_dn). Does NOT create groups.
     """
@@ -524,7 +540,7 @@ def ldap_check_user_group_membership(uid: str, gid_number: int) -> Tuple[bool, s
         conn.unbind()
 
 
-def ldap_add_user_to_group(uid: str, gid_number: int, test_mode: bool = False) -> Tuple[bool, str]:
+def ldap_add_user_to_group(uid: str, gid_number: int, test_mode: bool = False) -> tuple[bool, str]:
     """Add uid to posixGroup.memberUid for the group implied by gid_number.
     Includes:
       - duplication check
@@ -566,7 +582,7 @@ def ldap_add_user_to_group(uid: str, gid_number: int, test_mode: bool = False) -
 def ldap_cleanup_memberUid_for_uid(
     uid: str,
     test_mode: bool = False,
-) -> Tuple[bool, str, List[str]]:
+) -> tuple[bool, str, list[str]]:
     """
     Remove 'uid' from memberUid in *all* posixGroup entries.
 
@@ -585,7 +601,7 @@ def ldap_cleanup_memberUid_for_uid(
         logger.error("Service bind failed in ldap_cleanup_memberUid_for_uid: %s", e)
         return False, f"Service bind failed: {e}", []
 
-    groups_touched: List[str] = []
+    groups_touched: list[str] = []
 
     try:
         # Find all groups that reference this uid in memberUid
@@ -648,7 +664,7 @@ def ldap_cleanup_memberUid_for_uid(
         conn.unbind()
 
 
-def ldap_ensure_group_exists(gid_number: int, test_mode: bool = False) -> Tuple[bool, str, str]:
+def ldap_ensure_group_exists(gid_number: int, test_mode: bool = False) -> tuple[bool, str, str]:
     """Policy C:
     - Auto-create missing *class* groups
     - Never auto-create the staff group (must exist)
@@ -701,7 +717,7 @@ def ldap_ensure_group_exists(gid_number: int, test_mode: bool = False) -> Tuple[
         conn.unbind()
 
 
-def ldap_get_group_by_gid(gid_number: int) -> Tuple[Optional[Dict[str, Any]], str]:
+def ldap_get_group_by_gid(gid_number: int) -> tuple[dict[str, Any] | None, str]:
     """Return a posixGroup by gidNumber, using the real group DN/CN from LDAP."""
     try:
         gid = int(gid_number)
@@ -742,7 +758,7 @@ def ldap_get_group_by_gid(gid_number: int) -> Tuple[Optional[Dict[str, Any]], st
         conn.unbind()
 
 
-def ldap_list_groups_for_uid(uid: str) -> Tuple[List[Dict[str, Any]], str]:
+def ldap_list_groups_for_uid(uid: str) -> tuple[list[dict[str, Any]], str]:
     """Return posixGroup entries where memberUid contains uid."""
     uid = (uid or "").strip()
     if not uid:
@@ -783,7 +799,7 @@ def ldap_list_groups_for_uid(uid: str) -> Tuple[List[Dict[str, Any]], str]:
 
 def ldap_add_user_to_existing_group(
     uid: str, gid_number: int, test_mode: bool = False
-) -> Tuple[bool, str]:
+) -> tuple[bool, str]:
     """Add uid to an existing posixGroup.memberUid, found by gidNumber.
 
     Unlike ldap_add_user_to_group(), this does not auto-create class groups.
@@ -820,7 +836,7 @@ def ldap_add_user_to_existing_group(
 
 def ldap_remove_user_from_existing_group(
     uid: str, gid_number: int, test_mode: bool = False
-) -> Tuple[bool, str]:
+) -> tuple[bool, str]:
     """Remove uid from an existing posixGroup.memberUid, found by gidNumber."""
     uid = (uid or "").strip()
     if not uid:

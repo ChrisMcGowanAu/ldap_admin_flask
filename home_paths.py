@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from typing import Tuple
-
 import config
 from ldap_core import logger
 
 
-def compute_home_directory(username: str, class_key: str) -> Tuple[int, str]:
+def compute_home_directory(username: str, class_key: str) -> tuple[int, str]:
     """
     Return (gidNumber, homeDirectory) for a user.
 

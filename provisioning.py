@@ -1,7 +1,6 @@
 import os
 import shlex
 import stat
-from typing import Optional, Tuple
 
 import config
 from home_paths import compute_home_directory
@@ -10,7 +9,7 @@ from ldap_core import logger
 
 def create_home_directory(
     path: str, uid_number: int, gid_number: int, test_mode: bool = False
-) -> Tuple[bool, str]:
+) -> tuple[bool, str]:
     """Create home directory, chmod/chown to uid/gid."""
     path = (path or "").strip()
     if not path:
@@ -29,7 +28,7 @@ def create_home_directory(
         return False, f"Home directory creation failed: {e}"
 
 
-def _class_to_gid_and_home(username: str, class_key: str) -> Tuple[int, str]:
+def _class_to_gid_and_home(username: str, class_key: str) -> tuple[int, str]:
     """
     Backwards-compatible wrapper.
 
@@ -45,7 +44,7 @@ def _append_zimbra_command(
     family_name: str,
     class_key: str,
     password: str,
-    display_name: Optional[str] = None,
+    display_name: str | None = None,
     admin_user: str = "",
 ) -> None:
     """

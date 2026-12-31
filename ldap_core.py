@@ -1,5 +1,3 @@
-# ruff: noqa: F401
-
 from ldap3 import (
     ALL,
     ALL_ATTRIBUTES,

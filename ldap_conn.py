@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from typing import Tuple
-
 from ldap_core import Connection  # <-- add this
-from ldap_core import ALL, Server, config, logger
+from ldap_core import (
+    ALL,
+    Server,
+    config,
+    logger,
+)
 from ldap_lookup import find_user_dn
 
 
@@ -18,7 +21,7 @@ def _get_service_connection() -> Connection:
     return conn
 
 
-def ldap_test_bind(username: str, password: str) -> Tuple[bool, str]:
+def ldap_test_bind(username: str, password: str) -> tuple[bool, str]:
     """Attempt to bind as the given user using uid=<username> (partial allowed)."""
     username = username.strip()
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import csv
 import os
-from typing import Any, Dict
+from typing import Any
 
 from ldap_core import config, get_service_connection, logger
 from policy import compute_email_for_uid
@@ -10,7 +10,7 @@ from policy import compute_email_for_uid
 _get_service_connection = get_service_connection
 
 
-def audit_log_new_user(row: Dict[str, Any]) -> None:
+def audit_log_new_user(row: dict[str, Any]) -> None:
     """Append one 'new user created' record to the per-group CSV audit file.
 
     Files are written to NEW_USERS_AUDIT_DIR (configured in config.py).

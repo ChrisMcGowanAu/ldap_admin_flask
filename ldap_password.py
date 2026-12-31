@@ -3,7 +3,6 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
-from typing import List, Tuple
 
 from ldap_core import MODIFY_REPLACE, SUBTREE, config, get_service_connection, logger
 from ldap_lookup import find_user_dn
@@ -46,7 +45,7 @@ def ldap_change_password(
     username: str,
     new_password: str,
     test_mode: bool = False,
-) -> Tuple[bool, str]:
+) -> tuple[bool, str]:
     """Change the user's password."""
     username = username.strip()
 
@@ -89,7 +88,7 @@ def ldap_change_password(
 def ldap_rehash_cleartext_passwords(
     limit: int = 0,
     test_mode: bool = True,
-) -> Tuple[int, int, int, List[str]]:
+) -> tuple[int, int, int, list[str]]:
     """
     Scan all users under LDAP_USER_BASE_DN, looking at userPassword.
 
@@ -111,7 +110,7 @@ def ldap_rehash_cleartext_passwords(
     total = 0
     hashed_count = 0
     skipped_hashed = 0
-    errors: List[str] = []
+    errors: list[str] = []
 
     try:
         conn.search(

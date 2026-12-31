@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from typing import Optional
-
 from ldap_core import SUBTREE, config, escape_filter_chars
 
 
-def find_user_dn(conn, username: str) -> Optional[str]:
+def find_user_dn(conn, username: str) -> str | None:
     username = (username or "").strip()
     if not username:
         return None

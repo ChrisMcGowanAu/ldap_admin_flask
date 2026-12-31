@@ -28,7 +28,8 @@ disable=
     C0201,
     C0302,
     W0105,
-    C0305
+    C0305,
+    BLE001
 
 [FORMAT]
 max-line-length=120

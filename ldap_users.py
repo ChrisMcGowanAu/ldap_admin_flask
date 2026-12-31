@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 from flask import session
 
@@ -27,7 +27,7 @@ _find_user_dn = find_user_dn
 _get_service_connection = get_service_connection
 
 
-def ldap_delete_user(uid: str, test_mode: bool = False) -> Tuple[bool, str]:
+def ldap_delete_user(uid: str, test_mode: bool = False) -> tuple[bool, str]:
     """
     Delete a user by uid (supports partial via find_user_dn).
     In TEST_MODE, just logs and reports what would happen.
@@ -111,8 +111,8 @@ def ldap_create_user(
     home: str,
     test_mode: bool = False,
     admin_user: str = "",
-    display_name: Optional[str] = None,
-) -> Tuple[bool, str]:
+    display_name: str | None = None,
+) -> tuple[bool, str]:
     """Create a new LDAP user entry, with username collision handling."""
     given_name = given_name.strip()
     family_name = family_name.strip()
@@ -275,7 +275,7 @@ def ldap_create_user(
     return True, msg
 
 
-def ldap_get_user(username: str) -> Tuple[Optional[Dict[str, Any]], str]:
+def ldap_get_user(username: str) -> tuple[dict[str, Any] | None, str]:
     """Retrieve selected attributes for a user by uid or uid fragment."""
     username = username.strip()
     try:
@@ -327,9 +327,9 @@ def ldap_get_user(username: str) -> Tuple[Optional[Dict[str, Any]], str]:
 
 def ldap_update_user(
     username: str,
-    attrs: Dict[str, str],
+    attrs: dict[str, str],
     test_mode: bool = False,
-) -> Tuple[bool, str]:
+) -> tuple[bool, str]:
     """Update selected attributes for a user.
 
     Editable: givenName, cn/displayName, homeDirectory, loginShell, and class_key
@@ -431,8 +431,7 @@ def _get_next_uid_number(conn: Connection) -> int:
     for entry in conn.entries:
         try:
             val = int(entry.uidNumber.value)
-            if val > max_uid:
-                max_uid = val
+            max_uid = max(max_uid, val)
         except Exception:
             continue
     return max_uid + 1

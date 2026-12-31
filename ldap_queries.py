@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Tuple
 from ldap_core import SUBTREE, config, get_service_connection, logger
 
 
-def ldap_list_users_by_gid(gid_number: int) -> Tuple[List[Dict[str, Any]], str]:
+def ldap_list_users_by_gid(gid_number: int) -> tuple[list[dict[str, Any]], str]:
     gid_number = int(gid_number)
     try:
         conn = get_service_connection()
