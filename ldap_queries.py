@@ -136,7 +136,8 @@ def ldap_users_in_group(
                 filters = "".join(
                     f"(uid={escape_filter_chars(uid)})" for uid in member_uids[start : start + 100]
                 )
-                collect(search(config.LDAP_USER_BASE_DN, f"(|{filters})", attrs), member_lookup=True)
+                entries = search(config.LDAP_USER_BASE_DN, f"(|{filters})", attrs)
+                collect(entries, member_lookup=True)
 
         result = {
             "gid": gid,

@@ -78,7 +78,8 @@ def test_membership_modes(conn, mode, expected):
         == "(&(objectClass=posixGroup)(gidNumber=2027))"
     )
     if mode != "primary":
-        assert conn.search.call_args.kwargs["search_filter"] == "(|(uid=alice)(uid=bob)(uid=missing))"
+        expected_filter = "(|(uid=alice)(uid=bob)(uid=missing))"
+        assert conn.search.call_args.kwargs["search_filter"] == expected_filter
     conn.unbind.assert_called_once()
     conn.modify.assert_not_called()
     conn.add.assert_not_called()
@@ -103,7 +104,8 @@ def test_group_name_is_escaped(conn):
     result, _ = ldap_queries.ldap_users_in_group("class*")
 
     assert result is None
-    assert conn.search.call_args.kwargs["search_filter"] == r"(&(objectClass=posixGroup)(cn=class\2a))"
+    expected_filter = r"(&(objectClass=posixGroup)(cn=class\2a))"
+    assert conn.search.call_args.kwargs["search_filter"] == expected_filter
 
 
 def test_orphan_gid_primary_search(conn):
