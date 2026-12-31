@@ -26,7 +26,7 @@ run_check() {
 }
 
 printf 'LDAP Admin Quality Assurance\n============================\n'
-run_check 'Import ordering' venv/bin/isort . --check-only --skip config.py
+run_check 'Import ordering' venv/bin/isort . --check-only
 run_check 'Code formatting' venv/bin/black . --check
 run_check 'Static analysis' venv/bin/ruff check . --no-fix
 run_check 'Module imports' bash tools/smoke_imports.sh
