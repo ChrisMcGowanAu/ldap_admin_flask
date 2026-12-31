@@ -16,6 +16,7 @@ This project was originally built for Lorien Novalis School in NSW, Australia, t
 - Bulk import users from CSV.
 - Bulk change passwords from CSV.
 - Manage supplementary `memberUid` groups.
+- Browse primary, secondary or combined group membership by name or GID, and export the selected group to Excel.
 - Bulk add users to supplementary groups from CSV.
 - Audit primary `gidNumber` / `posixGroup` / `memberUid` consistency.
 - Export users to an XLSX spreadsheet grouped by primary group.
@@ -46,7 +47,7 @@ Audit primary `gidNumber`, missing `posixGroup` objects, and supplementary `memb
 
 ![Group audit](docs/screenshots/ldap_group_audit.png)
 
-### Manage User Groups
+### Group Membership
 
 Add or remove supplementary groups for individual users, or bulk add group memberships from a CSV file.
 
@@ -66,35 +67,34 @@ Start in TEST mode.
 
 ## Installation
 
-See [INSTALL.md](INSTALL.md).
+See [INSTALL.md](INSTALL.md) for installation and upgrade instructions, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Configuration
 
 `config.py` is intentionally not tracked by git. Create it from one of the example files:
 
 ```bash
-cp config_example.py config.py
+install -m 600 config_example.py config.py
 ```
 
 or, for a school-style setup if provided:
 
 ```bash
-cp config_school.py config.py
+install -m 600 config_school.py config.py
 ```
 
-Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, and home-directory style.
+Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, and home-directory style. Keep `config.py` at mode `600`, owned by the account running Gunicorn. Run `./install.sh` as that account (or `./install.sh --dev` to include QA tools).
 
 ## Password generation
 
-Student temporary passwords are four-word passphrases plus a three-digit
-number and a symbol, for example `wombat-sunrise-acorn-fox-482!`.
+Student temporary passwords default to three short words plus a three-digit
+number and a fixed question mark, for example `River-fox-leaf-482?`.
 
 - Words come from `wordlists/kid_words.txt`, a school-filtered subset of the
   EFF Short Wordlist 1 (CC BY 3.0). The list has 1,114 words of 3-5 letters.
-- The default scheme has about 53 bits of entropy, compared with about 17 bits
-  for the old adjective+noun+number scheme.
-- `generate_kid_password(n_words=3, digits=2)` gives a shorter ~40-bit variant
-  if a downstream system has a tight length limit.
+- The default scheme has about 40 bits of entropy, compared with about 17 bits
+  for the old adjective+noun+number scheme. Four words and three digits give
+  about 50 bits and are preferred when students can manage the extra length.
 - The old scheme is still available as `generate_password("legacy")` for
   existing bulk-import workflows.
 
@@ -102,13 +102,15 @@ The default is set in `config.py`:
 
 ```python
 KID_PASSWORD_STYLE = "passphrase"   # or "legacy"
-KID_PASSWORD_WORDS = 4
+KID_PASSWORD_WORDS = 3
 KID_PASSWORD_DIGITS = 3
 ```
 
 `KID_PASSWORD_STYLE` controls what the UI and bulk import mean by a "kid"
 password. `KID_PASSWORD_WORDS` and `KID_PASSWORD_DIGITS` tune the passphrase
-length; the values are validated at startup.
+length; the values are validated at startup. Existing local configuration
+settings override these defaults. Restart the application after editing them.
+Bulk imports without a supplied password use the adult generator for staff.
 
 Because the same password is used for several services, the generator only
 helps if the generated files are protected and accounts are rate-limited. See
@@ -131,12 +133,17 @@ Recommended precautions:
 ## Development checks
 
 ```bash
-python -m compileall -q .
-ruff check .
-python -m pytest -q
+venv/bin/python -m pip install -r requirements.locked.txt -r requirements-dev.txt
+tools/qa.sh
 ```
 
-GitHub Actions creates a temporary `config.py` from `config_example.py` for syntax checks.
+Use `tools/format.sh` only when you explicitly want to reformat source code.
+The QA script checks import ordering, formatting, static analysis, module imports
+and unit tests without automatically fixing source files. GitHub Actions uses
+the same direct tool versions and QA script, with an example `config.py` and
+no live LDAP credentials. It runs on branch pushes and pull requests to `main`.
+Development tools are pinned separately from runtime dependencies; transitive
+QA dependencies are not fully locked.
 
 ## Acknowledgements
 

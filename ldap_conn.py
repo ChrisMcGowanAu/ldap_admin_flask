@@ -1,12 +1,6 @@
 from __future__ import annotations
 
-from ldap_core import Connection  # <-- add this
-from ldap_core import (
-    ALL,
-    Server,
-    config,
-    logger,
-)
+from ldap_core import ALL, Connection, Server, config, logger
 from ldap_lookup import find_user_dn
 
 

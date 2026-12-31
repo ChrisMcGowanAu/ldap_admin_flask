@@ -43,15 +43,15 @@ ADMIN_UID_ALLOWLIST = ["adminuser,admin"]
 # -----------------------------------------------------------------------------
 
 # Style used when the UI or bulk import asks for a "kid" password.
-#   "passphrase" - four short words + digits + symbol (recommended, ~53 bits)
+#   "passphrase" - three short words + three digits + ? (~40 bits)
 #   "legacy"     - old adjective+noun+number scheme (~17 bits)
 KID_PASSWORD_STYLE = "passphrase"
 
-# Number of words in a passphrase. 4 gives about 53 bits; 3 gives about 40 bits
-# and is shorter for systems with a tight length limit.
-KID_PASSWORD_WORDS = 4
+# Number of words in a passphrase. 3 is easier to type; 4 gives about 50 bits
+# with three digits and is preferred where stronger passwords are needed.
+KID_PASSWORD_WORDS = 3
 
-# Number of trailing digits. 3 is recommended; 2 is acceptable with 3 words.
+# Number of trailing digits. Keep three digits for the shorter default.
 KID_PASSWORD_DIGITS = 3
 
 

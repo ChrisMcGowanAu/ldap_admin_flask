@@ -56,8 +56,18 @@
     </a>
 
     <a class="tile" href="{{ url_for('bulk_import') }}">
-      <h3>Bulk Import (CSV)</h3>
+      <h3>Bulk Import Users</h3>
       <p>Upload a CSV of new users. Run in TEST MODE first, then switch to LIVE MODE to commit.</p>
+    </a>
+
+    <a class="tile" href="{{ url_for('create_group') }}">
+      <h3>Create Group</h3>
+      <p>Create a new LDAP group with a unique name and GID. Use TEST MODE to preview.</p>
+    </a>
+
+    <a class="tile" href="{{ url_for('delete_group') }}">
+      <h3>Delete Group(s)</h3>
+      <p>Search for groups by name or GID and review them before deletion. Use TEST MODE first.</p>
     </a>
 
     <a class="tile" href="{{ url_for('group_audit') }}">
@@ -67,16 +77,16 @@
 
     <a class="tile" href="{{ url_for('delete_user') }}">
       <h3>Delete User(s)</h3>
-      <p>Search for an accounts and delete them. Use TEST MODE first to preview.</p>
+      <p>Search for accounts and delete them. Use TEST MODE first to preview.</p>
     </a>
 
     <a class="tile" href="{{ url_for('group_users') }}">
-      <h3>Users by Primary Group</h3>
-      <p>View users by primary gidNumber, including staff and class cohorts.</p>
+      <h3>Users in a Group</h3>
+      <p>View primary, secondary or all members of a group, and export the results.</p>
     </a>
 
     <a class="tile" href="{{ url_for('user_groups') }}">
-      <h3>Manage User Groups</h3>
+      <h3>Group Membership</h3>
       <p>Add or remove supplementary memberUid groups for users, including bulk CSV additions.</p>
     </a>
 
@@ -86,7 +96,7 @@
     </a>
 
     <a class="tile" href="{{ url_for('test_password') }}">
-      <h3>Test User Password</h3>
+      <h3>Test Password</h3>
       <p>
         Check if a username/password combination is valid in LDAP.
         Useful for helping users who say "my password doesn&#39;t work".

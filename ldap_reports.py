@@ -4,7 +4,7 @@ import io
 import re
 import zipfile
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -142,6 +142,9 @@ def _sheet_xml(rows: list[list[Any]]) -> str:
         10: 18,  # loginShell
         11: 55,  # dn
     }
+    if rows[0] != HEADERS:
+        widths = {"cn": 28, "homeDirectory": 42, "dn": 55, "requestedMembership": 24}
+        col_widths = {idx: widths.get(name, 20) for idx, name in enumerate(rows[0], 1)}
     cols = "".join(
         f'<col min="{idx}" max="{idx}" width="{width}" customWidth="1"/>'
         for idx, width in col_widths.items()
@@ -152,7 +155,7 @@ def _sheet_xml(rows: list[list[Any]]) -> str:
         '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
         "</sheetView></sheetViews>"
     )
-    dimension = f"A1:{_column_letter(len(HEADERS))}{max(1, len(rows))}"
+    dimension = f"A1:{_column_letter(len(rows[0]))}{max(1, len(rows))}"
 
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -161,7 +164,7 @@ def _sheet_xml(rows: list[list[Any]]) -> str:
         f"{freeze}"
         f"<cols>{cols}</cols>"
         f'<sheetData>{"".join(sheet_rows)}</sheetData>'
-        '<autoFilter ref="A1:K1"/>'
+        f'<autoFilter ref="{dimension}"/>'
         "</worksheet>"
     )
 
@@ -248,8 +251,8 @@ def _styles_xml() -> str:
     )
 
 
-def _core_xml(created: datetime) -> str:
-    stamp = created.replace(microsecond=0).isoformat() + "Z"
+def _core_xml(created: datetime, title: str = "LDAP users by primary group") -> str:
+    stamp = created.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
@@ -257,7 +260,7 @@ def _core_xml(created: datetime) -> str:
         'xmlns:dcterms="http://purl.org/dc/terms/" '
         'xmlns:dcmitype="http://purl.org/dc/dcmitype/" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-        "<dc:title>LDAP users by primary group</dc:title>"
+        f"<dc:title>{escape(title)}</dc:title>"
         "<dc:creator>Lorien LDAP Admin</dc:creator>"
         f'<dcterms:created xsi:type="dcterms:W3CDTF">{stamp}</dcterms:created>'
         f'<dcterms:modified xsi:type="dcterms:W3CDTF">{stamp}</dcterms:modified>'
@@ -277,13 +280,13 @@ def _app_xml(sheet_names: list[str]) -> str:
     )
 
 
-def _make_xlsx(sheets: list[dict[str, Any]]) -> bytes:
+def _make_xlsx(sheets: list[dict[str, Any]], title: str = "LDAP users by primary group") -> bytes:
     out = io.BytesIO()
-    created = datetime.utcnow()
+    created = datetime.now(timezone.utc)
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("[Content_Types].xml", _content_types_xml(len(sheets)))
         zf.writestr("_rels/.rels", _root_rels_xml())
-        zf.writestr("docProps/core.xml", _core_xml(created))
+        zf.writestr("docProps/core.xml", _core_xml(created, title))
         zf.writestr("docProps/app.xml", _app_xml([s["name"] for s in sheets]))
         zf.writestr("xl/workbook.xml", _workbook_xml(sheets))
         zf.writestr("xl/_rels/workbook.xml.rels", _workbook_rels_xml(sheets))
@@ -490,7 +493,7 @@ def build_users_by_primary_group_export() -> tuple[bytes, str, dict[str, int]]:
             "duplicate_primary_group_gids": len(duplicate_gids),
             "bad_group_objects": bad_groups,
         }
-        stamp = datetime.now().strftime("%Y%m%d_%H%M")
+        stamp = datetime.now(timezone.utc).astimezone().strftime("%Y%m%d_%H%M")
         filename = f"ldap_users_by_primary_group_{stamp}.xlsx"
         return _make_xlsx(sheets), filename, stats
 
@@ -499,3 +502,56 @@ def build_users_by_primary_group_export() -> tuple[bytes, str, dict[str, int]]:
         raise
     finally:
         conn.unbind()
+
+
+def build_group_membership_export(result: dict[str, Any], membership: str) -> tuple[bytes, str]:
+    """Export the same rows as the Users in a Group view."""
+    headers = [
+        "uid",
+        "cn",
+        "gidNumber",
+        "membership",
+        "homeDirectory",
+        "dn",
+        "selectedGroup",
+        "selectedGID",
+        "requestedMembership",
+    ]
+    rows: list[list[Any]] = [headers]
+    for user in result["users"]:
+        rows.append(
+            [
+                user["uid"],
+                user["cn"],
+                user["gidNumber"],
+                user["membership"],
+                user["homeDirectory"],
+                user["dn"],
+                result["cn"] or "",
+                result["gid"],
+                membership,
+            ]
+        )
+    sheets = [
+        {"name": "Members", "rows": rows},
+        {
+            "name": "Selection",
+            "rows": [
+                ["Property", "Value"],
+                ["Group", result["cn"] or "(missing group object)"],
+                ["GID", result["gid"]],
+                ["Membership", membership],
+                ["Users", len(result["users"])],
+            ],
+        },
+    ]
+    if result["missing_uids"]:
+        sheets.append(
+            {
+                "name": "Unresolved memberUid",
+                "rows": [["uid"]] + [[u] for u in result["missing_uids"]],
+            }
+        )
+    stamp = datetime.now(timezone.utc).astimezone().strftime("%Y%m%d_%H%M")
+    filename = f"ldap_group_{result['gid']}_{membership}_{stamp}.xlsx"
+    return _make_xlsx(sheets, title="LDAP users in a group"), filename

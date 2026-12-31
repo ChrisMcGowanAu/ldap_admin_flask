@@ -1,6 +1,7 @@
 # version.py
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 from functools import lru_cache
@@ -64,8 +65,8 @@ def get_app_version() -> str:
         # Lightweight tags have no message.
         return f"{tag}{dirty}"
 
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger(__name__).debug("Exact Git tag unavailable: %s", exc)
 
     try:
         # Not exactly on a tag: show nearest tag and commit count.

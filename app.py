@@ -45,7 +45,8 @@ from ldap_core import logger
 from ldap_password import (
     ldap_change_password,
 )
-from ldap_reports import build_users_by_primary_group_export
+from ldap_queries import ldap_users_in_group
+from ldap_reports import build_group_membership_export, build_users_by_primary_group_export
 from ldap_utils import (
     ldap_add_user_to_existing_group,
     ldap_add_user_to_group,
@@ -391,14 +392,14 @@ def _normalise_class_for_import(raw: str) -> str | None:
 
     # If it's a digit (7..12), try to match against the numeric part of keys
     if raw.isdigit():
-        for key in config.CLASS_OPTIONS.keys():
+        for key in config.CLASS_OPTIONS:
             # Extract digits from key, e.g. "Class 12" -> "12"
             digits = "".join(ch for ch in str(key) if ch.isdigit())
             if digits == raw:
                 return key
 
     # As a very last resort, try matching substring in the key itself
-    for key in config.CLASS_OPTIONS.keys():
+    for key in config.CLASS_OPTIONS:
         if raw in str(key):
             return key
 
@@ -880,7 +881,7 @@ def bulk_import():
 
                 # Auto-password if missing
                 if not password:
-                    password = generate_password()
+                    password = generate_password(kind="adult" if class_key == "Staff" else "kid")
 
                 # Effective display name
                 effective_cn = full_name or f"{given} {famil}"
@@ -1346,42 +1347,41 @@ def group_audit():
 @app.route("/group_users", methods=["GET", "POST"])
 @login_required
 def group_users():
-    users = []
-    selected_gid = None
-    message = None
-    groups_for_select = ldap_list_posix_groups_for_select()
+    result = None
+    query = ""
+    membership = "primary"
 
     if request.method == "POST":
-        action = request.form.get("action", "")
+        query = (request.form.get("group_query") or "").strip()
+        membership = request.form.get("membership", "primary")
+        result, message = ldap_users_in_group(query, membership)
+        if result is None:
+            flash(message, "danger")
+        elif request.form.get("action") == "export":
+            try:
+                data, filename = build_group_membership_export(result, membership)
+                return Response(
+                    data,
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                )
+            except Exception as exc:
+                logger.error("Group membership export failed: %s", exc)
+                flash(f"Group export failed: {exc}", "danger")
 
-        if action == "toggle_mode":
-            session["test_mode"] = not is_test_mode()
-            state = "ON" if is_test_mode() else "OFF"
-            flash(f"Test mode is now {state} for this browser session.", "info")
-        else:
-            raw_gid = _gid_from_dual_input()
-            if not raw_gid:
-                flash("Please enter a gidNumber or choose a group.", "warning")
-            else:
-                try:
-                    selected_gid = int(raw_gid)
-                    if selected_gid <= 0:
-                        raise ValueError("gid must be > 0")
-                    users, msg = ldap_list_users_by_gid(selected_gid)
-                    message = msg
-                    if not users:
-                        flash(f"No users found with gidNumber={selected_gid}.", "info")
-                except Exception as e:
-                    selected_gid = None
-                    flash(f"Invalid gidNumber: {raw_gid!r} ({e})", "danger")
+    try:
+        groups_for_select = ldap_list_posix_groups_for_select()
+    except Exception as exc:
+        logger.error("Group selection list failed: %s", exc)
+        flash("Could not load group suggestions. You can still enter a name or GID.", "warning")
+        groups_for_select = []
 
     return render_template(
         "group_users.html",
-        users=users,
         groups_for_select=groups_for_select,
-        selected_gid=selected_gid,
-        message=message,
-        test_mode=is_test_mode(),
+        query=query,
+        membership=membership,
+        result=result,
     )
 
 

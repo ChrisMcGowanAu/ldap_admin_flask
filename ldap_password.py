@@ -71,7 +71,7 @@ def ldap_change_password(
             dn=user_dn,
             changes={"userPassword": [(MODIFY_REPLACE, [hashed])]},
         )
-        if not conn.result["description"] == "success":
+        if conn.result["description"] != "success":
             logger.error("LDAP modify failed: %s", conn.result)
             return False, f"LDAP modify failed: {conn.result}"
 

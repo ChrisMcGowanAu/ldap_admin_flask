@@ -1,7 +1,7 @@
 """Password generation helpers.
 
-Student passwords are four-word passphrases drawn from a school-filtered
-subset of the EFF Short Wordlist 1, plus a three-digit number and a symbol.
+Student passwords default to three-word passphrases drawn from a school-filtered
+subset of the EFF Short Wordlist 1, plus a three-digit number and a fixed question mark.
 See ``wordlists/README.md`` for the source and curation notes.
 
 The older adjective+noun scheme is kept as ``generate_legacy_kid_password``
@@ -110,7 +110,7 @@ WORDS2 = [
 
 
 WORDLIST_PATH = Path(__file__).resolve().parent / "wordlists" / "kid_words.txt"
-SYMBOLS = "!@#$%&*?"
+SYMBOLS = "?"
 
 
 def _load_kid_words() -> tuple[str, ...]:
@@ -161,7 +161,7 @@ def _config_choice(name: str, default: str, allowed: set[str]) -> str:
 
 
 KID_PASSWORD_STYLE = _config_choice("KID_PASSWORD_STYLE", "passphrase", {"passphrase", "legacy"})
-KID_PASSWORD_WORDS = _config_int("KID_PASSWORD_WORDS", 4, minimum=3)
+KID_PASSWORD_WORDS = _config_int("KID_PASSWORD_WORDS", 3, minimum=3)
 KID_PASSWORD_DIGITS = _config_int("KID_PASSWORD_DIGITS", 3, minimum=1)
 
 if KID_PASSWORD_WORDS > len(KID_WORDS):
@@ -176,7 +176,8 @@ def kid_password_entropy_bits(
     digits: int = KID_PASSWORD_DIGITS,
 ) -> float:
     """Return the entropy of the generated passphrase in bits."""
-    return n_words * math.log2(len(KID_WORDS)) + digits * math.log2(10) + math.log2(len(SYMBOLS))
+    word_bits = sum(math.log2(len(KID_WORDS) - i) for i in range(n_words))
+    return word_bits + digits * math.log2(10)
 
 
 def _pick_word1() -> str:
@@ -205,12 +206,11 @@ def generate_kid_password(
 ) -> str:
     """Generate a memorable, high-entropy passphrase for a student.
 
-    Format: four short words, a three-digit number and a symbol, for example
-    ``wombat-sunrise-acorn-fox-482!``. The default is about 53 bits of entropy,
-    compared with about 17 bits for the old adjective+noun scheme.
+    Default format: three short words, three digits and a fixed question mark,
+    for example ``River-fox-leaf-482?`` (about 40 bits of entropy). Four words
+    and three digits give about 50 bits. The legacy scheme has about 17 bits.
 
-    ``n_words=3, digits=2`` gives a shorter ~40-bit variant for systems with a
-    tight length limit. All random choices use ``secrets``.
+    All random choices use ``secrets``; words are selected without replacement.
     """
     if n_words < 3:
         raise ValueError("n_words must be at least 3")
@@ -227,8 +227,7 @@ def generate_kid_password(
 
     words[0] = words[0].capitalize()
     number = f"{secrets.randbelow(10 ** digits):0{digits}d}"
-    symbol = secrets.choice(SYMBOLS)
-    return "-".join(words) + f"-{number}{symbol}"
+    return "-".join(words) + f"-{number}?"
 
 
 def generate_adult_password() -> str:
