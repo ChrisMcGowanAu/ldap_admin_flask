@@ -880,7 +880,7 @@ def bulk_import():
 
                 # Auto-password if missing
                 if not password:
-                    password = generate_password()
+                    password = generate_password(kind="adult" if class_key == "Staff" else "kid")
 
                 # Effective display name
                 effective_cn = full_name or f"{given} {famil}"

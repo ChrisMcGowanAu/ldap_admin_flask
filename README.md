@@ -86,15 +86,14 @@ Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, 
 
 ## Password generation
 
-Student temporary passwords are four-word passphrases plus a three-digit
-number and a symbol, for example `wombat-sunrise-acorn-fox-482!`.
+Student temporary passwords default to three short words plus a three-digit
+number and a symbol, for example `River-fox-leaf-482!`.
 
 - Words come from `wordlists/kid_words.txt`, a school-filtered subset of the
   EFF Short Wordlist 1 (CC BY 3.0). The list has 1,114 words of 3-5 letters.
-- The default scheme has about 53 bits of entropy, compared with about 17 bits
-  for the old adjective+noun+number scheme.
-- `generate_kid_password(n_words=3, digits=2)` gives a shorter ~40-bit variant
-  if a downstream system has a tight length limit.
+- The default scheme has about 43 bits of entropy, compared with about 17 bits
+  for the old adjective+noun+number scheme. Four words and three digits give
+  about 53 bits and are preferred when students can manage the extra length.
 - The old scheme is still available as `generate_password("legacy")` for
   existing bulk-import workflows.
 
@@ -102,13 +101,15 @@ The default is set in `config.py`:
 
 ```python
 KID_PASSWORD_STYLE = "passphrase"   # or "legacy"
-KID_PASSWORD_WORDS = 4
+KID_PASSWORD_WORDS = 3
 KID_PASSWORD_DIGITS = 3
 ```
 
 `KID_PASSWORD_STYLE` controls what the UI and bulk import mean by a "kid"
 password. `KID_PASSWORD_WORDS` and `KID_PASSWORD_DIGITS` tune the passphrase
-length; the values are validated at startup.
+length; the values are validated at startup. Existing local configuration
+settings override these defaults. Restart the application after editing them.
+Bulk imports without a supplied password use the adult generator for staff.
 
 Because the same password is used for several services, the generator only
 helps if the generated files are protected and accounts are rate-limited. See
