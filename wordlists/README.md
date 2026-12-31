@@ -35,9 +35,11 @@ needs one.
 
 With 1,114 words:
 
-- 4 words + 3 digits + 1 of 8 symbols = about 53.5 bits
-- 3 words + 3 digits + 1 of 8 symbols = about 43.3 bits (default)
-- 3 words + 2 digits + 1 of 8 symbols = about 40.0 bits
+- 4 words + 3 digits + fixed `?` = about 50.4 bits
+- 3 words + 3 digits + fixed `?` = about 40.3 bits (default)
+- 3 words + 2 digits + fixed `?` = about 37.0 bits
+
+The fixed suffix satisfies the symbol requirement but contributes no entropy.
 
 Words are selected without replacement.
 

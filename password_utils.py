@@ -1,7 +1,7 @@
 """Password generation helpers.
 
 Student passwords default to three-word passphrases drawn from a school-filtered
-subset of the EFF Short Wordlist 1, plus a three-digit number and a symbol.
+subset of the EFF Short Wordlist 1, plus a three-digit number and a fixed question mark.
 See ``wordlists/README.md`` for the source and curation notes.
 
 The older adjective+noun scheme is kept as ``generate_legacy_kid_password``
@@ -110,7 +110,7 @@ WORDS2 = [
 
 
 WORDLIST_PATH = Path(__file__).resolve().parent / "wordlists" / "kid_words.txt"
-SYMBOLS = "!@#$%&*?"
+SYMBOLS = "?"
 
 
 def _load_kid_words() -> tuple[str, ...]:
@@ -177,7 +177,7 @@ def kid_password_entropy_bits(
 ) -> float:
     """Return the entropy of the generated passphrase in bits."""
     word_bits = sum(math.log2(len(KID_WORDS) - i) for i in range(n_words))
-    return word_bits + digits * math.log2(10) + math.log2(len(SYMBOLS))
+    return word_bits + digits * math.log2(10)
 
 
 def _pick_word1() -> str:
@@ -206,9 +206,9 @@ def generate_kid_password(
 ) -> str:
     """Generate a memorable, high-entropy passphrase for a student.
 
-    Default format: three short words, three digits and a symbol, for example
-    ``River-fox-leaf-482!`` (about 43 bits of entropy). Four words and three
-    digits give about 53 bits. The legacy scheme has about 17 bits.
+    Default format: three short words, three digits and a fixed question mark,
+    for example ``River-fox-leaf-482?`` (about 40 bits of entropy). Four words
+    and three digits give about 50 bits. The legacy scheme has about 17 bits.
 
     All random choices use ``secrets``; words are selected without replacement.
     """
@@ -227,8 +227,7 @@ def generate_kid_password(
 
     words[0] = words[0].capitalize()
     number = f"{secrets.randbelow(10 ** digits):0{digits}d}"
-    symbol = secrets.choice(SYMBOLS)
-    return "-".join(words) + f"-{number}{symbol}"
+    return "-".join(words) + f"-{number}?"
 
 
 def generate_adult_password() -> str:

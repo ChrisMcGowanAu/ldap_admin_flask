@@ -87,13 +87,13 @@ Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, 
 ## Password generation
 
 Student temporary passwords default to three short words plus a three-digit
-number and a symbol, for example `River-fox-leaf-482!`.
+number and a fixed question mark, for example `River-fox-leaf-482?`.
 
 - Words come from `wordlists/kid_words.txt`, a school-filtered subset of the
   EFF Short Wordlist 1 (CC BY 3.0). The list has 1,114 words of 3-5 letters.
-- The default scheme has about 43 bits of entropy, compared with about 17 bits
+- The default scheme has about 40 bits of entropy, compared with about 17 bits
   for the old adjective+noun+number scheme. Four words and three digits give
-  about 53 bits and are preferred when students can manage the extra length.
+  about 50 bits and are preferred when students can manage the extra length.
 - The old scheme is still available as `generate_password("legacy")` for
   existing bulk-import workflows.
 
