@@ -5,16 +5,35 @@ line-length = 100
 profile = "black"
 line_length = 100
 
+
 [tool.ruff]
 line-length = 100
+target-version = "py310"
+
 
 [tool.ruff.lint]
-ignore = ["F403", "E501"]
+select = [
+    "E4",       # Import errors
+    "E7",       # Statement errors
+    "E9",       # Runtime and syntax errors
+    "F",        # Pyflakes
+    "I",        # Import ordering
+    "UP",       # Modern Python syntax
+    "DTZ",      # Timezone handling
+    "S110",     # Silently ignored exceptions
+    "S112",     # Silently skipped exceptions
+    "SIM118",   # Dictionary iteration
+    "SIM201",   # Simplify comparisons
+]
+
+ignore = ["F403", "E501", "DTZ011"]
 
 [tool.ruff.lint.per-file-ignores]
 "ldap_core.py" = ["F401"]
 "ldap_utils.py" = ["F401", "F403"]
 "ldap_queries.py" = ["F401", "F403"]
+
+
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

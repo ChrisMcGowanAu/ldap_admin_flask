@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from ldap_core import Connection  # <-- add this
 from ldap_core import (
     ALL,
+    Connection,  # <-- add this
     Server,
     config,
     logger,
