@@ -26,6 +26,7 @@ This project was originally built for Lorien Novalis School in NSW, Australia, t
   - `graduation_year_group`: school-style staff/class-year paths
 - Optional generated password/export files for school environments.
 - Optional Zimbra provisioning output for sites that need it.
+- Optional Microsoft 365 / Teams account and password CSVs, separated by staff or class cohort.
 
 ## Screenshots
 
@@ -84,6 +85,50 @@ install -m 600 config_school.py config.py
 ```
 
 Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, and home-directory style. Keep `config.py` at mode `600`, owned by the account running Gunicorn. Run `./install.sh` as that account (or `./install.sh --dev` to include QA tools).
+
+## Optional Microsoft 365 / Teams provisioning
+
+The application can append two CSVs whenever an individual or bulk LDAP user
+is successfully created in LIVE MODE. Existing audit CSVs and Zimbra scripts
+are unchanged. No Microsoft credentials or API connection are required.
+
+The feature is disabled by default. Set the following in your existing
+private `config.py` (replace the domains and location with your own):
+
+```python
+TEAMS_EXPORT_DIR = "/var/lib/ldap_admin_flask/teams"
+TEAMS_STUDENT_DOMAIN = "students.example.org"
+TEAMS_STAFF_DOMAIN = "example.org"
+TEAMS_STATE_OR_PROVINCE = "NSW"
+TEAMS_COUNTRY_OR_REGION = "Australia"
+```
+
+Create the export directory with mode 700, owned by the account running
+Gunicorn. The app creates its files with mode 600 and rejects unprotected
+existing files/directories. Restart the service after updating the config.
+
+Files are grouped by the primary staff/class cohort, for example:
+
+- `teams_users_class2032.csv` and `teams_passwords_class2032.csv`
+- `teams_users_staff.csv` and `teams_passwords_staff.csv`
+
+Both have UTF-8 BOM and CRLF line endings. Import the user CSV into Microsoft
+365 first; it contains the full 16-column template with unused fields set to
+one literal space, and no passwords. Then use the matching password CSV
+(`upn,newpassword`) in your approved bulk password reset process. Verify
+your Microsoft tenant accepts the supplied passwords and use a currently
+supported PowerShell module (the MSOnline module is retired).
+
+A pair holds at most 249 users; additional users go into matching
+`_part2`, `_part3`, etc. files. Pause user creation when processing the
+pending exports, then securely archive or remove **both** files together
+after confirming both imports. Inconsistent pairs are rejected rather than
+appending to them. Export failures are reported after LDAP creation;
+check the log and recover the records from the original protected audit CSV
+without trying to create the LDAP user again.
+
+Never commit these files or send password CSVs by ordinary email. No
+Microsoft exports are generated in TEST MODE or for unsuccessful LDAP adds.
 
 ## Password generation
 

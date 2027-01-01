@@ -1,6 +1,6 @@
 # Audit and Export
 
-The app produces two types of output files: **new-user audit CSVs** and an **XLSX user export**.
+The app produces **new-user audit CSVs**, an **XLSX user export**, and optional provisioning files.
 
 ---
 
@@ -123,3 +123,32 @@ zmprov ca 'alices@students.school.edu' 'HappyKoala42?' displayName 'Alice Smith'
 These scripts are ready to run against a Zimbra server to provision matching email accounts.
 
 **Protect script files the same way as audit CSVs** — they contain plaintext passwords.
+
+
+---
+
+## Microsoft 365 / Teams provisioning CSVs (optional)
+
+Enable `TEAMS_EXPORT_DIR` and configure the two UPN domains in
+[Configuration Reference](Configuration-Reference). A successful LIVE MODE
+creation (individual or bulk) appends the actual allocated username and
+display name to a user import CSV, and its original password to a separate
+password CSV:
+
+| Cohort | User import | Password import |
+|---|---|---|
+| Staff | `teams_users_staff.csv` | `teams_passwords_staff.csv` |
+| class2032 | `teams_users_class2032.csv` | `teams_passwords_class2032.csv` |
+
+The user CSV matches the 16-column Microsoft import template, with a single
+space in unused optional fields. The password CSV has the header
+`upn,newpassword`. Both use UTF-8 BOM and CRLF. Import users first, then
+reset their passwords with your supported Microsoft administration workflow.
+Each pair holds up to 249 users; additional pairs use `_part2`, etc.
+
+Protect the directory (service owner, mode 700) and files (mode 600). Pause
+creation during imports, and archive or remove both files of each pair
+together after they have been processed. Never commit or email password files.
+The export does not contact Microsoft and does not change existing LDAP
+credentials. If exporting fails, the LDAP account still exists; inspect
+the log and recover from the protected original audit CSV.

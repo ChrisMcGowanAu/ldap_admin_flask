@@ -22,6 +22,7 @@ from ldap_core import (
 from ldap_lookup import find_user_dn
 from ldap_password import hash_password_for_ldap
 from provisioning import _append_zimbra_command, _class_to_gid_and_home, create_home_directory
+from teams_export import TeamsExportError, append_teams_exports
 
 _find_user_dn = find_user_dn
 _get_service_connection = get_service_connection
@@ -273,6 +274,23 @@ def ldap_create_user(
             )
         except Exception as e:
             logger.error("Failed to append Zimbra provisioning command: %s", e)
+
+    # Export the resolved username and original password only for a real,
+    # successful LDAP creation (both single-user and bulk-import workflows).
+    try:
+        append_teams_exports(
+            username=username,
+            given_name=given_name,
+            family_name=family_name,
+            display_name=cn,
+            password=password,
+            class_key=class_key,
+            gid_number=gid_number,
+        )
+    except Exception as exc:
+        detail = str(exc) if isinstance(exc, TeamsExportError) else type(exc).__name__
+        logger.warning("Microsoft 365 export failed for uid=%s: %s", username, detail)
+        msg += " Microsoft 365 CSV export failed; check logs. LDAP user was already created."
 
     return True, msg
 

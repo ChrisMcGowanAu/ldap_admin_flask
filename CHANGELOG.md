@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.1 (planned)
+
+- Optional Microsoft 365 / Teams provisioning CSV pairs by staff and graduation-year class.
+- Match the full 16-column user import template and separate `upn,newpassword` CSV.
+- Protect exports with mode 700 directory and mode 600 files, preserve UTF-8 BOM and blank-field spaces, split at 249 users, and skip TEST MODE and failed LDAP creates.
+- Add regression tests for CSV formatting, separation, permissions, rollover and creation integration.
+
 ## v0.9.0 (planned)
 
 Group membership browsing, student password usability, and safer installation and QA.

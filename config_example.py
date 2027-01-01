@@ -230,6 +230,19 @@ ZIMBRA_STAFF_DOMAIN = "example.org"
 
 
 # -----------------------------------------------------------------------------
+# Optional Microsoft 365 / Teams provisioning CSVs
+# -----------------------------------------------------------------------------
+# Set a dedicated directory owned by the Gunicorn service user with mode 700.
+# None disables all Teams exports. CSV files contain personal information and
+# plaintext passwords; the app requires mode 600 for every generated file.
+TEAMS_EXPORT_DIR = None
+TEAMS_STUDENT_DOMAIN = None  # e.g. "students.example.org"
+TEAMS_STAFF_DOMAIN = None  # e.g. "example.org"
+TEAMS_STATE_OR_PROVINCE = ""  # e.g. "NSW"
+TEAMS_COUNTRY_OR_REGION = ""  # e.g. "Australia"
+
+
+# -----------------------------------------------------------------------------
 # Public config hygiene notes
 # -----------------------------------------------------------------------------
 #

@@ -126,6 +126,21 @@ Leave these as `None` unless your site uses Zimbra (or a compatible mail system)
 
 ---
 
+## Optional: Microsoft 365 / Teams provisioning
+
+| Setting | Default | Description |
+|---|---|---|
+| `TEAMS_EXPORT_DIR` | `None` | Dedicated service-owned directory (mode 700); None disables exports. |
+| `TEAMS_STUDENT_DOMAIN` | `None` | Student Microsoft UPN domain. |
+| `TEAMS_STAFF_DOMAIN` | `None` | Staff Microsoft UPN domain. |
+| `TEAMS_STATE_OR_PROVINCE` | `""` | Optional state or province, e.g. NSW. |
+| `TEAMS_COUNTRY_OR_REGION` | `""` | Optional country or region, e.g. Australia. |
+
+See [Audit and Export](Audit-and-Export). Files contain plaintext passwords
+and must be protected.
+
+---
+
 ## Generating `CLASS_OPTIONS` manually
 
 If your school doesn't use a simple 7–12 year range, you can replace the auto-generated `CLASS_OPTIONS` with a hand-crafted dict:

@@ -5,3 +5,7 @@ junk/
 .ruff_cache/
 logrotate
 config.py
+
+# Microsoft 365 exports can contain plaintext passwords
+teams_users_*.csv
+teams_passwords_*.csv
