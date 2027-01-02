@@ -14,3 +14,6 @@ teams_passwords_*.csv
 ldap_new_users_*.csv
 zimbra_staff.sh
 zimbra_students.sh
+
+# Private, interrupted configuration-wizard temporary files
+.ldap-config-*.tmp

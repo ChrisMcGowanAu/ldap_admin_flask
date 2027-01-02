@@ -15,41 +15,15 @@ if (( $# > 1 )); then
     exit 2
 fi
 
-# Check configuration before creating a venv, installing packages or running checks.
-if [[ ! -f config.py || -L config.py ]]; then
-    cat >&2 <<'EOF'
-Installation stopped: config.py must be a regular, non-symlink file.
-
-As the account that will run the application, create and edit your configuration:
-    install -m 600 config_example.py config.py
-    vim config.py
-For a school setup, use config_school.py instead of config_example.py.
-
-Run ./install.sh again after configuring your site.
-EOF
+# Validate the trusted owner-only configuration before dependencies are installed.
+# The checker preserves existing settings and never performs network requests
+# unless explicitly asked (the installer never requests a live bind).
+if ! python3 tools/configure.py --check --fix-permissions; then
+    echo "Installation stopped: configuration checks failed." >&2
+    echo "For a new installation run: python3 tools/configure.py" >&2
+    echo "For an existing configuration run: python3 tools/configure.py --check" >&2
     exit 1
 fi
-
-if [[ ! -O config.py ]]; then
-    echo "Installation stopped: config.py must be owned by the account running this installer." >&2
-    echo "Use the application service account; do not copy credentials or run as root to bypass this check." >&2
-    exit 1
-fi
-
-# Never allow other local users to read or write the LDAP bind credentials.
-chmod 600 -- config.py
-if [[ ! -r config.py ]]; then
-    echo "Installation stopped: config.py is not readable by its owner." >&2
-    exit 1
-fi
-
-if cmp -s config.py config_example.py || cmp -s config.py config_school.py; then
-    echo "Installation stopped: edit config.py for your site before continuing." >&2
-    exit 1
-fi
-
-# Compile without importing the configuration or creating bytecode.
-python3 -c 'from pathlib import Path; compile(Path("config.py").read_bytes(), "config.py", "exec")'
 export PYTHONDONTWRITEBYTECODE=1
 
 if [[ ! -f requirements.locked.txt ]]; then

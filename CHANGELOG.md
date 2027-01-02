@@ -17,6 +17,12 @@
   longer falls back to a Lorien-specific domain.
 - Derive LDAP DNs and school home-directory paths from base settings in the
   examples; retain existing configuration values.
+- Add a standard-library terminal configuration wizard and reusable offline
+  sanity checker, secret generation/hidden bind-password entry, atomic
+  non-overwriting mode-600 creation, protected-file validation, and an
+  opt-in read-only LDAP bind/base-DN test. The installer shares the checker.
+- Fix UID-based user DN templates to use the final allocated username, and
+  escape LDAP relative DN values during creation.
 
 ## v0.9.0 (planned)
 

@@ -1,11 +1,18 @@
 # Configuration Reference
 
 All configuration lives in `config.py` in the project root.  
-This file is **not** tracked by git. Create it from one of the examples:
+This file is **not** tracked by git. Use the terminal wizard to create a new, protected configuration:
 
 ```bash
-cp config_example.py config.py   # generic / small-organisation
-cp config_school.py  config.py   # school with graduation-year home directories
+python3 tools/configure.py
+python3 tools/configure.py --check
+```
+
+Alternatively, only if no config.py exists, create it from one of the examples:
+
+```bash
+install -m 600 config_example.py config.py   # generic / small-organisation
+install -m 600 config_school.py config.py   # school with graduation-year home directories
 ```
 
 ---

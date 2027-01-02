@@ -107,3 +107,31 @@ def test_independent_export_failures_do_not_repeat_ldap_creation(creation):
     assert "private details" not in message
     connection.add.assert_called_once()
     teams.assert_called_once()
+
+
+def test_uid_dn_template_uses_resolved_uid(creation, monkeypatch):
+    connection, *_ = creation
+    monkeypatch.setattr(ldap_users.config, "LDAP_USER_DN_TEMPLATE", "uid={uid},{base_dn}")
+    ok, _ = create()
+    assert ok
+    assert (
+        connection.add.call_args.kwargs["dn"] == f"uid=alice1,{ldap_users.config.LDAP_USER_BASE_DN}"
+    )
+
+
+def test_cn_dn_template_escapes_special_characters(creation, monkeypatch):
+    connection, *_ = creation
+    monkeypatch.setattr(ldap_users.config, "LDAP_USER_DN_TEMPLATE", "cn={cn},{base_dn}")
+    ok, _ = ldap_users.ldap_create_user(
+        given_name="Alice",
+        family_name="Smith",
+        username="alice",
+        password="Test-password?",
+        class_key="Class 7",
+        home="",
+        display_name="Smith, Alice",
+    )
+    assert ok
+    assert connection.add.call_args.kwargs["dn"] == (
+        r"cn=Smith\, Alice," + ldap_users.config.LDAP_USER_BASE_DN
+    )

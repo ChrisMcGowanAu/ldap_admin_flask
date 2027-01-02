@@ -1,7 +1,8 @@
 """
 Example configuration for the LDAP Admin Flask application.
 
-Copy this file to config.py and edit it for your site.
+Run python3 tools/configure.py, or copy this file to config.py and edit it for your site.
+Validate an existing configuration with python3 tools/configure.py --check.
 
 Important:
 - Do not commit your real config.py to Git.

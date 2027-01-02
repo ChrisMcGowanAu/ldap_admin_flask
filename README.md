@@ -82,19 +82,55 @@ See [INSTALL.md](INSTALL.md) for installation and upgrade instructions, and [CHA
 
 ## Configuration
 
-`config.py` is intentionally not tracked by git. Create it from one of the example files:
+The local `config.py` is intentionally not tracked by git: it contains
+site-specific settings and secrets. Run the terminal configuration wizard as
+the account that will own the checkout and run Gunicorn:
 
 ```bash
-install -m 600 config_example.py config.py
+python3 tools/configure.py
 ```
 
-or, for a school-style setup if provided:
+It uses Python 3.10+ and the standard library, so it works before the virtual
+environment or runtime dependencies are installed. Choose a school or
+classic Unix layout, enter LDAP and administrator settings, configure exports,
+and review the sanity checks. The bind password is entered without echoing,
+a random Flask secret is generated, and the new configuration starts in
+TEST MODE. The wizard saves atomically with mode 600 and **never overwrites
+an existing config.py**. It does not create directories, install dependencies,
+contact LDAP or start a service.
+
+Check an existing configuration without changing its contents or permissions:
 
 ```bash
-install -m 600 config_school.py config.py
+python3 tools/configure.py --check
 ```
 
-Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, and home-directory style. Keep `config.py` at mode `600`, owned by the account running Gunicorn. Run `./install.sh` as that account (or `./install.sh --dev` to include QA tools).
+An optional read-only LDAP check is available after installing dependencies:
+
+```bash
+venv/bin/python tools/configure.py --check --test-ldap
+```
+
+The LDAP check verifies the bind and reads only the user/group base entries.
+Use LDAPS with a trusted certificate. For an existing private-network
+plaintext LDAP installation, explicitly add `--allow-plaintext-ldap` if you
+accept that bind credentials travel without TLS. The wizard and normal
+installer never perform this network check.
+
+Use `--config /path/to/private/trial_config.py` to create or check a separate
+file without disturbing your live configuration. Keep trial files outside
+the repository (or explicitly ignored); they contain real secrets if you
+enter them. The program runs on Linux/WSL using a Linux filesystem; Windows
+administrators can use PowerShell SSH to the Linux server. Native Windows ACL
+handling is not implemented. Only check trusted, owner-controlled Python
+configuration files, since evaluating `config.py` runs its expressions.
+
+The manual method remains supported for site-specific/custom Python settings:
+copy `config_example.py` or `config_school.py` to a **new** `config.py` with
+mode 600, edit it, then run `--check`. Never overwrite an existing configuration.
+Run `./install.sh` as the service account afterwards (or `./install.sh --dev`
+to include QA tools). It uses the same static checks, correcting the local
+configuration's permissions to mode 600 before reading it.
 
 ## Account provisioning exports
 

@@ -25,72 +25,63 @@ sudo apt install python3 python3-venv python3-pip git
 
 ## Step 2 — Clone the repository
 
+Choose the service account that will own the checkout and run Gunicorn
+(replace `ldapadmin` in this example with your actual account):
+
 ```bash
-sudo git clone https://github.com/ChrisMcGowanAu/ldap_admin_flask.git /opt/ldap_admin_flask
+sudo install -d -m 750 -o ldapadmin -g ldapadmin /opt/ldap_admin_flask
+sudo -u ldapadmin git clone https://github.com/ChrisMcGowanAu/ldap_admin_flask.git /opt/ldap_admin_flask
+sudo -u ldapadmin -H bash
 cd /opt/ldap_admin_flask
 ```
 
-You can install anywhere; `/opt/ldap_admin_flask` is the convention used throughout this guide.
+---
+
+## Step 3 — Create or check `config.py`
+
+The terminal wizard uses only the Python standard library; it prompts for
+site settings (including hidden bind-password entry), generates a Flask
+secret, defaults to TEST MODE and creates a new mode-600 configuration.
+It refuses to overwrite an existing one.
+
+```bash
+python3 tools/configure.py
+```
+
+For existing configurations, use the read-only static checker:
+
+```bash
+python3 tools/configure.py --check
+```
+
+See [Configuration Reference](Configuration-Reference) and the repository
+INSTALL.md for manual configuration, trial files, and optional network checks.
+Only check a trusted local Python configuration: it is executable code.
 
 ---
 
-## Step 3 — Create the Python virtual environment
+## Step 4 — Install dependencies
 
 ```bash
-python3 -m venv venv
-venv/bin/pip install --upgrade pip
-venv/bin/pip install -r requirements.locked.txt
+./install.sh
 ```
 
-`requirements.locked.txt` contains pinned versions of all dependencies for a reproducible install.  
-If you prefer loose version constraints (e.g. for testing with newer packages):
-
-```bash
-venv/bin/pip install -r requirements.txt
-```
-
----
-
-## Step 4 — Create `config.py`
-
-`config.py` is **not** tracked by git — it contains secrets and site-specific settings.
-
-```bash
-cp config_example.py config.py
-nano config.py
-```
-
-At minimum, set these values before running the app:
-
-| Setting | What to set |
-|---|---|
-| `FLASK_SECRET_KEY` | A random string — see below |
-| `LDAP_SERVER_URI` | e.g. `ldap://192.168.1.10` or `ldaps://ldap.school.local` |
-| `LDAP_BIND_DN` | The DN of the admin/service account |
-| `LDAP_BIND_PASSWORD` | Password for the bind account |
-| `LDAP_USER_BASE_DN` | e.g. `ou=people,dc=school,dc=local` |
-| `LDAP_GROUP_BASE_DN` | e.g. `ou=groups,dc=school,dc=local` |
-| `ADMIN_UID_ALLOWLIST` | List of uids allowed to log into this tool |
-
-**Generate a secret key:**
-
-```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"
-```
-
-Paste the output into `FLASK_SECRET_KEY = "..."` in `config.py`.
-
-> See the [Configuration Reference](Configuration-Reference) page for every available setting.
+The installer protects config.py and runs the same static checks before
+installing the pinned dependencies and running import checks. It does not
+start a service or contact LDAP.
 
 ---
 
 ## Step 5 — Test the configuration
 
-Check that all Python files compile cleanly:
+Optional read-only check after installation:
 
 ```bash
-venv/bin/python -m compileall -q .
+venv/bin/python tools/configure.py --check --test-ldap
 ```
+
+LDAPS certificates are verified in this check. Plain LDAP requires explicit
+`--allow-plaintext-ldap`; no LDAP modifications are made.
 
 Do a quick manual run to confirm the app starts and can reach the LDAP server:
 

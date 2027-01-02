@@ -4,6 +4,7 @@ import datetime
 from typing import Any
 
 from flask import session
+from ldap3.utils.dn import escape_rdn
 
 from audit import audit_log_new_user
 from export_common import safe_error
@@ -160,7 +161,8 @@ def ldap_create_user(
         cn = f"{given_name} {family_name}"
 
     user_dn = config.LDAP_USER_DN_TEMPLATE.format(
-        cn=cn,
+        cn=escape_rdn(cn),
+        uid=escape_rdn(username),
         base_dn=config.LDAP_USER_BASE_DN,
     )
 
