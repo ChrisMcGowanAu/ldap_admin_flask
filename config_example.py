@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime
 import stat
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 # -----------------------------------------------------------------------------
@@ -60,11 +61,13 @@ KID_PASSWORD_DIGITS = 3
 # -----------------------------------------------------------------------------
 
 LDAP_SERVER_URI = "ldap://ldap.example.org"
-LDAP_BIND_DN = "cn=admin,dc=example,dc=org"
+LDAP_BASE_DN = "dc=example,dc=org"
+LDAP_BIND_DN = f"cn=admin,{LDAP_BASE_DN}"
 LDAP_BIND_PASSWORD = "change-me"
 
-LDAP_USER_BASE_DN = "ou=people,dc=example,dc=org"
-LDAP_GROUP_BASE_DN = "ou=groups,dc=example,dc=org"
+LDAP_USER_BASE_DN = f"ou=people,{LDAP_BASE_DN}"
+LDAP_GROUP_BASE_DN = f"ou=groups,{LDAP_BASE_DN}"
+# Override the derived DNs individually if your directory layout differs.
 
 # DN template used when creating new users.
 #
@@ -128,8 +131,12 @@ HOME_STYLE = "classic_unix"
 CLASSIC_UNIX_HOME_BASE = "/home"
 
 # Used when HOME_STYLE = "graduation_year_group".
-GRAD_YEAR_STAFF_HOME_BASE = "/schoolNet/staff"
-GRAD_YEAR_CLASSES_HOME_BASE = "/schoolNet/classes"
+# These paths are Unix LDAP homeDirectory values, even when editing the
+# configuration from Windows.
+HOME_BASE_DIR = PurePosixPath("/schoolNet")
+GRAD_YEAR_STAFF_HOME_BASE = HOME_BASE_DIR / "staff"
+GRAD_YEAR_CLASSES_HOME_BASE = HOME_BASE_DIR / "classes"
+# GRAD_YEAR_CLASSES_HOME_BASE = PurePosixPath("/another/classes")
 GRAD_YEAR_CLASS_DIR_TEMPLATE = "class{gidNumber}"
 
 # Create home directories on the filesystem when creating users. This only works
@@ -200,46 +207,56 @@ CLASS_OPTIONS = generate_class_options()
 
 
 # -----------------------------------------------------------------------------
-# Generated/audit files
+# Organisation / shared email domains
 # -----------------------------------------------------------------------------
-#
-# The tool may generate CSV reports or account-creation audit files depending on
-# which features you enable/use. These files can contain sensitive information.
-# Keep output directories private, ideally root/admin-only.
+EMAIL_BASE_DOMAIN = "example.org"
+STAFF_EMAIL_DOMAIN = EMAIL_BASE_DOMAIN
+STUDENT_EMAIL_DOMAIN = f"students.{EMAIL_BASE_DOMAIN}"
+# STUDENT_EMAIL_DOMAIN = "pupils.example.org"
 
-NEW_USERS_AUDIT_DIR = "/var/lib/ldap_admin_flask/audit"
-
-# Suggested permissions for directories containing generated password/account
-# records, if your site uses those workflows:
-#   directory: root-owned, mode 700
-#   files:     root-owned, mode 600
+# Optional site location (used by Microsoft 365 imports).
+SITE_STATE = ""  # e.g. "NSW"
+SITE_COUNTRY = ""  # e.g. "Australia"
 
 
 # -----------------------------------------------------------------------------
-# Optional Zimbra provisioning script output
+# Account provisioning exports
 # -----------------------------------------------------------------------------
-#
-# Leave these as None unless your site intentionally wants the app to append
-# zmprov commands to script files. Such scripts may contain plaintext temporary
-# passwords and must be stored in a protected directory.
+# All of these files may contain private information or plaintext passwords.
+# Configure a local, service-owned directory (mode 700). Each exporter uses a
+# derived directory by default; override an individual path if needed.
+EXPORT_BASE_DIR = Path("/var/lib/ldap_admin_flask/exports")
 
-ZIMBRA_STUDENT_SCRIPT = None
-ZIMBRA_STAFF_SCRIPT = None
-ZIMBRA_STUDENT_DOMAIN = "students.example.org"
-ZIMBRA_STAFF_DOMAIN = "example.org"
+# Account spreadsheet / new-user CSV (one file per staff or class cohort).
+EXPORT_ACCOUNTS_ENABLED = True
+EXPORT_ACCOUNTS_DIR = EXPORT_BASE_DIR / "accounts"
+# EXPORT_ACCOUNTS_DIR = Path("/another/private/accounts")
 
+# Zimbra shell script provisioning.
+EXPORT_ZIMBRA_ENABLED = False
+EXPORT_ZIMBRA_DIR = EXPORT_BASE_DIR / "zimbra"
+# EXPORT_ZIMBRA_DIR = Path("/another/private/zimbra")
 
-# -----------------------------------------------------------------------------
-# Optional Microsoft 365 / Teams provisioning CSVs
-# -----------------------------------------------------------------------------
-# Set a dedicated directory owned by the Gunicorn service user with mode 700.
-# None disables all Teams exports. CSV files contain personal information and
-# plaintext passwords; the app requires mode 600 for every generated file.
-TEAMS_EXPORT_DIR = None
-TEAMS_STUDENT_DOMAIN = None  # e.g. "students.example.org"
-TEAMS_STAFF_DOMAIN = None  # e.g. "example.org"
-TEAMS_STATE_OR_PROVINCE = ""  # e.g. "NSW"
-TEAMS_COUNTRY_OR_REGION = ""  # e.g. "Australia"
+EXPORT_ZIMBRA_STAFF_DOMAIN = STAFF_EMAIL_DOMAIN
+EXPORT_ZIMBRA_STUDENT_DOMAIN = STUDENT_EMAIL_DOMAIN
+# EXPORT_ZIMBRA_STUDENT_DOMAIN = "mail.students.example.org"
+
+EXPORT_ZIMBRA_STAFF_SCRIPT = EXPORT_ZIMBRA_DIR / "zimbra_staff.sh"
+EXPORT_ZIMBRA_STUDENT_SCRIPT = EXPORT_ZIMBRA_DIR / "zimbra_students.sh"
+# EXPORT_ZIMBRA_STAFF_SCRIPT = EXPORT_ZIMBRA_DIR / "staff_accounts.sh"
+
+# Microsoft 365 / Teams provisioning (paired user/password CSVs).
+EXPORT_TEAMS_ENABLED = False
+EXPORT_TEAMS_DIR = EXPORT_BASE_DIR / "teams"
+# EXPORT_TEAMS_DIR = Path("/another/private/teams")
+
+EXPORT_TEAMS_STAFF_DOMAIN = STAFF_EMAIL_DOMAIN
+EXPORT_TEAMS_STUDENT_DOMAIN = STUDENT_EMAIL_DOMAIN
+# EXPORT_TEAMS_STAFF_DOMAIN = "example.onmicrosoft.com"
+
+# File modes are enforced by the application: CSVs 600, executable scripts 700.
+# Keep the directory and backups private. Changing EXPORT_BASE_DIR does not
+# move existing files. Older config.py files remain supported; see README.
 
 
 # -----------------------------------------------------------------------------

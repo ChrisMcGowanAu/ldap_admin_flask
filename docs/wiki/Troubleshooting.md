@@ -398,15 +398,15 @@ open('fixed.csv','w',encoding='utf-8').write(
 
 **Check 1:** The session must be in LIVE MODE. TEST MODE logs operations but does not write audit files.
 
-**Check 2:** `NEW_USERS_AUDIT_DIR` in `config.py` must exist and be writable by the gunicorn service user:
+**Check 2:** Confirm `EXPORT_ACCOUNTS_ENABLED = True` and that the configured
+`EXPORT_ACCOUNTS_DIR` (legacy: `NEW_USERS_AUDIT_DIR`) is writable by the
+Gunicorn service account, with private permissions. For a new configuration:
 
 ```bash
-ls -la /var/ldap-audit           # should exist
-sudo chown ldap-admin:ldap-admin /var/ldap-audit
-sudo chmod 750 /var/ldap-audit
+sudo install -d -m 700 -o ldap-admin /var/lib/ldap_admin_flask/exports
 ```
 
-**Check 3:** The journalctl log will show the exact error if the write fails (see [Viewing Logs](#10-viewing-logs)).
+**Check 3:** The application log reports export failures without revealing credentials (see [Viewing Logs](#10-viewing-logs)).
 
 ---
 

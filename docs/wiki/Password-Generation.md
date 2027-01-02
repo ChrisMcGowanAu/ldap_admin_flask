@@ -114,7 +114,7 @@ Tips:
 
 ## Audit CSV and passwords
 
-When new accounts are created, the plaintext temporary password is written to the audit CSV in `NEW_USERS_AUDIT_DIR`. This is intentional — the password needs to be distributed to the student.
+When new accounts are created, the plaintext temporary password is written to enabled account CSVs in `EXPORT_ACCOUNTS_DIR` (legacy: `NEW_USERS_AUDIT_DIR`). This is intentional — the password needs to be distributed to the student.
 
 **Protect these files:**
 ```bash

@@ -6,6 +6,17 @@
 - Match the full 16-column user import template and separate `upn,newpassword` CSV.
 - Protect exports with mode 700 directory and mode 600 files, preserve UTF-8 BOM and blank-field spaces, split at 249 users, and skip TEST MODE and failed LDAP creates.
 - Add regression tests for CSV formatting, separation, permissions, rollover and creation integration.
+- Consolidate provisioning configuration under `EXPORT_BASE_DIR`, explicit
+  enable flags, derived paths and shared domains. Preserve old paths and
+  enablement rules unless new settings are explicitly configured.
+- Use shared file-locking, owner-only writes and account classification
+  across all three exporters; preserve filenames and data formats.
+- Report export failures separately from successful LDAP creation.
+  Legacy service-owned output files are tightened before appending; existing
+  directories are not changed or moved. A missing legacy Zimbra domain no
+  longer falls back to a Lorien-specific domain.
+- Derive LDAP DNs and school home-directory paths from base settings in the
+  examples; retain existing configuration values.
 
 ## v0.9.0 (planned)
 

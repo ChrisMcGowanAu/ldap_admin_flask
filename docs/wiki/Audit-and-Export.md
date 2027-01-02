@@ -6,7 +6,7 @@ The app produces **new-user audit CSVs**, an **XLSX user export**, and optional 
 
 ## New-user audit CSV
 
-Every time a user is created in **LIVE MODE**, a record is appended to a CSV file in `NEW_USERS_AUDIT_DIR`.
+When `EXPORT_ACCOUNTS_ENABLED` is true, a successful **LIVE MODE** user creation appends a record to a CSV file in `EXPORT_ACCOUNTS_DIR`.
 
 ### File naming
 
@@ -29,27 +29,23 @@ One file per class cohort — at end of year you get a neat per-class record of 
 | Last | `sn` |
 | Username | LDAP `uid` |
 | Password | **Plaintext** temporary password assigned at creation |
-| Email | Derived from `ZIMBRA_STAFF_DOMAIN` / `ZIMBRA_STUDENT_DOMAIN` |
+| Email | Derived from `STAFF_EMAIL_DOMAIN` / `STUDENT_EMAIL_DOMAIN` (legacy Zimbra domains still recognised) |
 | FullName | `givenName sn` |
 
 ### Security
 
-These files contain plaintext passwords. Protect them:
+All provisioning outputs contain personal information or plaintext passwords.
+Create the base directory as the Gunicorn service account (e.g. `ldap-admin`):
 
 ```bash
-sudo mkdir -p /var/lib/ldap_admin_flask/audit
-sudo chown root:root /var/lib/ldap_admin_flask/audit
-sudo chmod 700       /var/lib/ldap_admin_flask/audit
+sudo install -d -m 700 -o ldap-admin /var/lib/ldap_admin_flask/exports
 ```
 
-The gunicorn service account (`www-data`) needs write access:
-
-```bash
-sudo chown www-data:root /var/lib/ldap_admin_flask/audit
-sudo chmod 750           /var/lib/ldap_admin_flask/audit
-```
-
-**Delete or archive CSV files after passwords have been distributed** and students have changed them.
+The app creates private subdirectories (mode 700), CSVs (mode 600), and
+executable scripts (mode 700). Do not serve these files via the web server.
+Legacy account CSV and Zimbra paths remain supported; see the README's
+upgrade notes for permission checks. Securely archive or delete exports only
+after processing and follow your institution's retention policy.
 
 ### Use cases
 
@@ -113,7 +109,7 @@ One sheet per group that has at least one user. Groups with no users are not inc
 
 ## Zimbra provisioning scripts (optional)
 
-If `ZIMBRA_STUDENT_SCRIPT` and `ZIMBRA_STAFF_SCRIPT` are set in `config.py`, the app appends a `zmprov ca` command to the relevant script file each time a user is created in LIVE MODE.
+If `EXPORT_ZIMBRA_ENABLED = True` in `config.py`, the app appends a `zmprov ca` command to the relevant script file each time a user is created in LIVE MODE.
 
 ```bash
 # Example line appended to the script
@@ -129,7 +125,7 @@ These scripts are ready to run against a Zimbra server to provision matching ema
 
 ## Microsoft 365 / Teams provisioning CSVs (optional)
 
-Enable `TEAMS_EXPORT_DIR` and configure the two UPN domains in
+Enable `EXPORT_TEAMS_ENABLED` and configure the common or service-specific UPN domains in
 [Configuration Reference](Configuration-Reference). A successful LIVE MODE
 creation (individual or bulk) appends the actual allocated username and
 display name to a user import CSV, and its original password to a separate
@@ -151,4 +147,4 @@ creation during imports, and archive or remove both files of each pair
 together after they have been processed. Never commit or email password files.
 The export does not contact Microsoft and does not change existing LDAP
 credentials. If exporting fails, the LDAP account still exists; inspect
-the log and recover from the protected original audit CSV.
+the log and recover from the protected account CSV if it was enabled and written successfully.

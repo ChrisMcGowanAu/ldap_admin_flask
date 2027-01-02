@@ -27,11 +27,11 @@ def compute_home_directory(username: str, class_key: str) -> tuple[int, str]:
         gid_number = int(config.STAFF_GID_NUMBER)
 
         if home_style == "classic_unix":
-            base = getattr(config, "CLASSIC_UNIX_HOME_BASE", "/home").rstrip("/")
+            base = str(getattr(config, "CLASSIC_UNIX_HOME_BASE", "/home")).rstrip("/")
             return gid_number, f"{base}/{username}"
 
         if home_style == "graduation_year_group":
-            base = getattr(config, "GRAD_YEAR_STAFF_HOME_BASE", "/lorienNet/staff").rstrip("/")
+            base = str(getattr(config, "GRAD_YEAR_STAFF_HOME_BASE", "/lorienNet/staff")).rstrip("/")
             return gid_number, f"{base}/{username}"
 
         raise ValueError(f"Unknown HOME_STYLE: {home_style!r}")
@@ -61,7 +61,7 @@ def compute_home_directory(username: str, class_key: str) -> tuple[int, str]:
     )
 
     if home_style == "classic_unix":
-        base = getattr(config, "CLASSIC_UNIX_HOME_BASE", "/home").rstrip("/")
+        base = str(getattr(config, "CLASSIC_UNIX_HOME_BASE", "/home")).rstrip("/")
         home_directory = f"{base}/{username}"
         logger.info(
             "classic_unix home result gidNumber=%d home=%s",
@@ -75,17 +75,21 @@ def compute_home_directory(username: str, class_key: str) -> tuple[int, str]:
 
     if home_style == "graduation_year_group":
         if gid_number == int(config.STAFF_GID_NUMBER):
-            base = getattr(
-                config,
-                "GRAD_YEAR_STAFF_HOME_BASE",
-                "/lorienNet/staff",
+            base = str(
+                getattr(
+                    config,
+                    "GRAD_YEAR_STAFF_HOME_BASE",
+                    "/lorienNet/staff",
+                )
             ).rstrip("/")
             home_directory = f"{base}/{username}"
         else:
-            base = getattr(
-                config,
-                "GRAD_YEAR_CLASSES_HOME_BASE",
-                "/lorienNet/classes",
+            base = str(
+                getattr(
+                    config,
+                    "GRAD_YEAR_CLASSES_HOME_BASE",
+                    "/lorienNet/classes",
+                )
             ).rstrip("/")
             template = getattr(
                 config,

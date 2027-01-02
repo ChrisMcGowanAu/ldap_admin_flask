@@ -269,45 +269,25 @@ Student passwords are intentionally short and memorable (they are shared across 
 
 ---
 
-## 7. Audit File Permissions
+## 7. Account Export File Permissions
 
-The audit system writes CSV files containing **plaintext passwords** for newly created users. These are intended for distribution to classroom teachers.
-
-Default audit directory (set in `config.py`):
-
-```python
-NEW_USERS_AUDIT_DIR = "/var/ldap-audit"
-```
-
-### Required permissions
+Provisioning exports contain **plaintext temporary passwords**. Use a private
+service-owned base directory, not a web-served or shared directory.
 
 ```bash
-# Create the directory, owned by the gunicorn service user
-sudo mkdir -p /var/ldap-audit
-sudo chown ldap-admin:ldap-admin /var/ldap-audit
-sudo chmod 750 /var/ldap-audit
+sudo install -d -m 700 -o ldap-admin /var/lib/ldap_admin_flask/exports
 ```
 
-- **Mode 750** — owner (service account) can read/write; group members can read; others have no access.
-- **Do not serve this directory via nginx** or any web server.
-- Files should be retrieved directly from the server by an administrator and then deleted.
+Replace `ldap-admin` with the actual Gunicorn service account. The app creates
+subdirectories with mode 700, CSV files (accounts and Teams) with mode 600,
+and Zimbra executable scripts with mode 700. It serializes writes across
+workers and rejects symlinks, hard-linked files and unprotected new directories.
 
-### After distributing audit files
-
-```bash
-# Delete audit files after passwords have been handed out
-sudo rm /var/ldap-audit/class_*.csv
-```
-
-Consider setting up a cron job to automatically delete files older than 30 days:
-
-```cron
-0 3 * * * find /var/ldap-audit -name "*.csv" -mtime +30 -delete
-```
-
-### Zimbra provisioning scripts
-
-If configured, provisioning scripts (`ZIMBRA_STUDENT_SCRIPT`, `ZIMBRA_STAFF_SCRIPT`) also contain plaintext passwords. Apply the same permissions and lifecycle policy.
+Legacy paths continue to work with service-owned directories that are not
+group/other-writable. Old service-owned CSVs and scripts have their permissions
+tightened when appended; review other old files separately. Never commit these
+files or send plaintext passwords by ordinary email. Securely archive or delete
+the files after processing according to your retention policy.
 
 ---
 
@@ -363,7 +343,7 @@ Use this checklist before going live:
 - [ ] LDAP bind account is a dedicated service account, not the root DN
 - [ ] nginx configured with HTTPS (TLS 1.2+)
 - [ ] `SESSION_COOKIE_SECURE = True` set in `config.py`
-- [ ] `/var/ldap-audit` (or custom `NEW_USERS_AUDIT_DIR`) has mode 750, not served by web server
+- [ ] Export directories are service-owned and private (mode 700 for new paths), not served by a web server
 - [ ] Audit CSV files deleted after distribution to teachers
 - [ ] Rate limiter storage upgraded to Redis if running multiple gunicorn workers
 - [ ] `TRUSTED_PROXIES` configured in flask-limiter if behind nginx

@@ -4,6 +4,7 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import teams_export
@@ -14,14 +15,19 @@ class TeamsExportTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name) / "teams"
-        settings = patch.multiple(
-            teams_export.config,
-            TEAMS_EXPORT_DIR=str(self.directory),
-            TEAMS_STUDENT_DOMAIN="students.example.org",
-            TEAMS_STAFF_DOMAIN="example.org",
-            TEAMS_STATE_OR_PROVINCE="NSW",
-            TEAMS_COUNTRY_OR_REGION="Australia",
-            create=True,
+        # Exercise a genuinely legacy configuration, independent of the
+        # current example config.py used by CI.
+        settings = patch.object(
+            teams_export,
+            "config",
+            SimpleNamespace(
+                STAFF_GID_NUMBER=500,
+                TEAMS_EXPORT_DIR=str(self.directory),
+                TEAMS_STUDENT_DOMAIN="students.example.org",
+                TEAMS_STAFF_DOMAIN="example.org",
+                TEAMS_STATE_OR_PROVINCE="NSW",
+                TEAMS_COUNTRY_OR_REGION="Australia",
+            ),
         )
         settings.start()
         self.addCleanup(settings.stop)
@@ -136,6 +142,7 @@ class TeamsExportTests(unittest.TestCase):
 
     def test_rejects_unprotected_directory(self):
         self.directory.mkdir(mode=0o755)
+        self.directory.chmod(0o755)
         with self.assertRaises(teams_export.TeamsExportError):
             self.export()
         self.assertEqual(list(self.directory.iterdir()), [])

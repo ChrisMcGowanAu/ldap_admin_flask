@@ -98,7 +98,9 @@ Switch to LIVE MODE only when you want to verify that a specific write actually 
 ```
 ldap_admin_flask/
 ├── app.py                  # Main Flask application — all routes (~1 900 lines)
-├── audit.py                # Writes new-user CSV audit files
+├── audit.py                # Writes new-user account CSVs
+├── export_config.py        # Shared export settings and legacy compatibility
+├── export_common.py        # Shared domain, CSV and protected file helpers
 ├── config_example.py       # Template config (copy to config.py and fill in)
 ├── config_school.py        # School-specific config template
 ├── home_paths.py           # compute_home_directory() — returns (gidNumber, path)
@@ -115,6 +117,7 @@ ldap_admin_flask/
 ├── password_utils.py       # Kid and staff password generators (secrets module)
 ├── policy.py               # compute_email_for_uid() — uses config domains
 ├── provisioning.py         # Home directory creation, Zimbra script appending
+├── teams_export.py         # Microsoft 365 user/password CSV pairs
 ├── version.py              # get_app_version() via git subprocess (cached)
 │
 ├── templates/              # Jinja2 HTML templates (15 files)

@@ -56,7 +56,7 @@ Creates a single LDAP user account.
 2. A `uidNumber` is allocated (max existing + 1, starting from `UID_BASE_NUMBER`).
 3. The user is created with `objectClass: inetOrgPerson, posixAccount, shadowAccount`.
 4. The user is added to the `posixGroup` matching their primary `gidNumber` (auto-created for class groups if missing).
-5. An audit CSV record is written to `NEW_USERS_AUDIT_DIR`.
+5. An account CSV record is written to `EXPORT_ACCOUNTS_DIR` if enabled (legacy: `NEW_USERS_AUDIT_DIR`).
 6. If Zimbra provisioning is configured, a `zmprov ca` command is appended to the script file.
 
 In **TEST MODE** none of the above writes happen — only a log entry is made.

@@ -26,6 +26,7 @@ cp config_school.py  config.py   # school with graduation-year home directories
 | Setting | Type | Example | Description |
 |---|---|---|---|
 | `LDAP_SERVER_URI` | `str` | `"ldap://192.168.1.10"` | URI of your OpenLDAP server. Use `ldaps://` for TLS. |
+| `LDAP_BASE_DN` | `str` | `"dc=example,dc=org"` | Optional base used in the examples to derive user/group/bind DNs. |
 | `LDAP_BIND_DN` | `str` | `"cn=admin,dc=school,dc=local"` | DN of the service account used by the app to connect. |
 | `LDAP_BIND_PASSWORD` | `str` | `"secret"` | Password for `LDAP_BIND_DN`. Keep this out of version control. |
 | `LDAP_USER_BASE_DN` | `str` | `"ou=people,dc=school,dc=local"` | Base DN for user searches and creation. |
@@ -64,6 +65,7 @@ cp config_school.py  config.py   # school with graduation-year home directories
 
 | Setting | Default | Description |
 |---|---|---|
+| `HOME_BASE_DIR` | `PurePosixPath("/schoolNet")` | Base used in the examples to derive staff/classes Unix paths. |
 | `GRAD_YEAR_STAFF_HOME_BASE` | `"/schoolNet/staff"` | Staff home path: `{base}/{username}`. |
 | `GRAD_YEAR_CLASSES_HOME_BASE` | `"/schoolNet/classes"` | Root of class directories. |
 | `GRAD_YEAR_CLASS_DIR_TEMPLATE` | `"class{gidNumber}"` | Subdirectory name template. e.g. gidNumber 2029 → `class2029`. |
@@ -103,41 +105,62 @@ For example, in 2026 with `MAX_CLASS=12`:
 
 ---
 
-## Audit / generated files
+## Shared organisation and provisioning exports
 
-| Setting | Default | Description |
+| Setting | Default in examples | Description |
 |---|---|---|
-| `NEW_USERS_AUDIT_DIR` | `"/var/lib/ldap_admin_flask/audit"` | Directory where new-user audit CSVs are written. Must be writable by the service account. See [Audit & Export](Audit-and-Export). |
+| `EMAIL_BASE_DOMAIN` | `"example.org"` | Base email domain. |
+| `STAFF_EMAIL_DOMAIN` | `EMAIL_BASE_DOMAIN` | Common staff email domain. |
+| `STUDENT_EMAIL_DOMAIN` | `f"students.{EMAIL_BASE_DOMAIN}"` | Common student email domain. |
+| `SITE_STATE` | `""` | Optional Microsoft state/province field. |
+| `SITE_COUNTRY` | `""` | Optional Microsoft country/region field. |
+| `EXPORT_BASE_DIR` | `Path("/var/lib/ldap_admin_flask/exports")` | Private base directory. |
+| `EXPORT_ACCOUNTS_ENABLED` | `True` | Write account spreadsheet CSV files. |
+| `EXPORT_ACCOUNTS_DIR` | `EXPORT_BASE_DIR / "accounts"` | Account CSV destination. |
+| `EXPORT_ZIMBRA_ENABLED` | `False` | Write Zimbra provisioning scripts. |
+| `EXPORT_ZIMBRA_DIR` | `EXPORT_BASE_DIR / "zimbra"` | Zimbra script directory. |
+| `EXPORT_ZIMBRA_STAFF_SCRIPT` | `EXPORT_ZIMBRA_DIR / "zimbra_staff.sh"` | Staff script path. |
+| `EXPORT_ZIMBRA_STUDENT_SCRIPT` | `EXPORT_ZIMBRA_DIR / "zimbra_students.sh"` | Student script path. |
+| `EXPORT_ZIMBRA_STAFF_DOMAIN` | `STAFF_EMAIL_DOMAIN` | Optional service-specific mail domain. |
+| `EXPORT_ZIMBRA_STUDENT_DOMAIN` | `STUDENT_EMAIL_DOMAIN` | Optional service-specific mail domain. |
+| `EXPORT_TEAMS_ENABLED` | `False` | Write Microsoft 365 user/password CSV pairs. |
+| `EXPORT_TEAMS_DIR` | `EXPORT_BASE_DIR / "teams"` | Teams CSV directory. |
+| `EXPORT_TEAMS_STAFF_DOMAIN` | `STAFF_EMAIL_DOMAIN` | Optional Microsoft staff UPN domain. |
+| `EXPORT_TEAMS_STUDENT_DOMAIN` | `STUDENT_EMAIL_DOMAIN` | Optional Microsoft student UPN domain. |
 
----
+The examples use `pathlib.Path` so individual paths can be derived or
+overridden. For new configurations use absolute paths. The files contain
+plaintext passwords: directories must be service-owned, mode 700; CSVs
+mode 600 and executable scripts mode 700. See [Audit and Export](Audit-and-Export)
+and the README's upgrade notes.
 
-## Optional: Zimbra / email provisioning
+### Legacy compatibility
 
-Leave these as `None` unless your site uses Zimbra (or a compatible mail system).
+Existing local configurations are not changed. When there is no new explicit
+setting, the legacy settings remain recognised:
 
-| Setting | Default | Description |
-|---|---|---|
-| `ZIMBRA_STUDENT_SCRIPT` | `None` | Path to a shell script where `zmprov ca` commands for student accounts will be appended. |
-| `ZIMBRA_STAFF_SCRIPT` | `None` | Same for staff accounts. |
-| `ZIMBRA_STUDENT_DOMAIN` | `"students.example.org"` | Email domain for student accounts (used in audit CSVs and provisioning scripts). |
-| `ZIMBRA_STAFF_DOMAIN` | `"example.org"` | Email domain for staff accounts. |
+| Old setting | New setting |
+|---|---|
+| `NEW_USERS_AUDIT_DIR` | `EXPORT_ACCOUNTS_DIR` |
+| `ZIMBRA_STAFF_SCRIPT` / `ZIMBRA_STUDENT_SCRIPT` | `EXPORT_ZIMBRA_STAFF_SCRIPT` / `EXPORT_ZIMBRA_STUDENT_SCRIPT` |
+| `ZIMBRA_STAFF_DOMAIN` / `ZIMBRA_STUDENT_DOMAIN` | Common email domains or explicit `EXPORT_ZIMBRA_*_DOMAIN` |
+| `TEAMS_EXPORT_DIR` | `EXPORT_TEAMS_DIR` |
+| `TEAMS_STAFF_DOMAIN` / `TEAMS_STUDENT_DOMAIN` | Common email domains or explicit `EXPORT_TEAMS_*_DOMAIN` |
+| `TEAMS_STATE_OR_PROVINCE` / `TEAMS_COUNTRY_OR_REGION` | `SITE_STATE` / `SITE_COUNTRY` |
 
-> **Warning:** Zimbra script files contain plaintext passwords. Store them in a root-owned, mode-0700 directory and delete them after use.
+Old Zimbra settings require both script paths to enable the feature; the
+old Teams directory enables Teams. Explicit new Boolean flags take
+precedence. An explicit new per-export directory or script overrides legacy
+paths; setting only the base path does not relocate old exports. Explicit
+service domain overrides (new, then legacy) take precedence over common
+domains. Legacy Teams still requires its own domain settings unless opting
+into the new common configuration. Zimbra no longer guesses a Lorien domain
+when no mail domain was configured.
 
----
-
-## Optional: Microsoft 365 / Teams provisioning
-
-| Setting | Default | Description |
-|---|---|---|
-| `TEAMS_EXPORT_DIR` | `None` | Dedicated service-owned directory (mode 700); None disables exports. |
-| `TEAMS_STUDENT_DOMAIN` | `None` | Student Microsoft UPN domain. |
-| `TEAMS_STAFF_DOMAIN` | `None` | Staff Microsoft UPN domain. |
-| `TEAMS_STATE_OR_PROVINCE` | `""` | Optional state or province, e.g. NSW. |
-| `TEAMS_COUNTRY_OR_REGION` | `""` | Optional country or region, e.g. Australia. |
-
-See [Audit and Export](Audit-and-Export). Files contain plaintext passwords
-and must be protected.
+Prepare new directories and files before migration. Existing service-owned,
+non-group/world-writable legacy account/Zimbra directories remain accepted
+without changing their permissions. Existing output files are tightened to
+owner-only before writing; no old directory is chmodded or data moved.
 
 ---
 

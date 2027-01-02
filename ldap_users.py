@@ -6,6 +6,7 @@ from typing import Any
 from flask import session
 
 from audit import audit_log_new_user
+from export_common import safe_error
 from home_paths import compute_home_directory
 from ldap_core import (
     ALL_ATTRIBUTES,
@@ -22,7 +23,7 @@ from ldap_core import (
 from ldap_lookup import find_user_dn
 from ldap_password import hash_password_for_ldap
 from provisioning import _append_zimbra_command, _class_to_gid_and_home, create_home_directory
-from teams_export import TeamsExportError, append_teams_exports
+from teams_export import append_teams_exports
 
 _find_user_dn = find_user_dn
 _get_service_connection = get_service_connection
@@ -258,7 +259,8 @@ def ldap_create_user(
             }
         )
     except Exception as exc:
-        logger.warning("Failed to audit creation of user %s (%s)", username, type(exc).__name__)
+        logger.warning("Account CSV export failed for uid=%s: %s", username, safe_error(exc))
+        msg += " Account CSV export failed; check logs. LDAP user was already created."
 
     # Append Zimbra provisioning command for REAL creations only
     if not test_mode and password:
@@ -271,9 +273,11 @@ def ldap_create_user(
                 password=password,
                 display_name=cn,
                 admin_user=admin_user,
+                gid_number=gid_number,
             )
-        except Exception as e:
-            logger.error("Failed to append Zimbra provisioning command: %s", e)
+        except Exception as exc:
+            logger.warning("Zimbra export failed for uid=%s: %s", username, safe_error(exc))
+            msg += " Zimbra export failed; check logs. LDAP user was already created."
 
     # Export the resolved username and original password only for a real,
     # successful LDAP creation (both single-user and bulk-import workflows).
@@ -288,8 +292,7 @@ def ldap_create_user(
             gid_number=gid_number,
         )
     except Exception as exc:
-        detail = str(exc) if isinstance(exc, TeamsExportError) else type(exc).__name__
-        logger.warning("Microsoft 365 export failed for uid=%s: %s", username, detail)
+        logger.warning("Microsoft 365 export failed for uid=%s: %s", username, safe_error(exc))
         msg += " Microsoft 365 CSV export failed; check logs. LDAP user was already created."
 
     return True, msg

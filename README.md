@@ -96,26 +96,86 @@ install -m 600 config_school.py config.py
 
 Then edit it for your LDAP tree, bind account, admin allowlist, classes/groups, and home-directory style. Keep `config.py` at mode `600`, owned by the account running Gunicorn. Run `./install.sh` as that account (or `./install.sh --dev` to include QA tools).
 
-## Optional Microsoft 365 / Teams provisioning
+## Account provisioning exports
 
-The application can append two CSVs whenever an individual or bulk LDAP user
-is successfully created in LIVE MODE. Existing audit CSVs and Zimbra scripts
-are unchanged. No Microsoft credentials or API connection are required.
-
-The feature is disabled by default. Set the following in your existing
-private `config.py` (replace the domains and location with your own):
+All optional provisioning files share a base directory and common email
+domains. The example configuration files explicitly define every derived path
+and domain, with commented examples for overrides.
 
 ```python
-TEAMS_EXPORT_DIR = "/var/lib/ldap_admin_flask/teams"
-TEAMS_STUDENT_DOMAIN = "students.example.org"
-TEAMS_STAFF_DOMAIN = "example.org"
-TEAMS_STATE_OR_PROVINCE = "NSW"
-TEAMS_COUNTRY_OR_REGION = "Australia"
+from pathlib import Path
+
+EMAIL_BASE_DOMAIN = "example.org"
+STAFF_EMAIL_DOMAIN = EMAIL_BASE_DOMAIN
+STUDENT_EMAIL_DOMAIN = f"students.{EMAIL_BASE_DOMAIN}"
+SITE_STATE = "NSW"
+SITE_COUNTRY = "Australia"
+
+EXPORT_BASE_DIR = Path("/var/lib/ldap_admin_flask/exports")
+EXPORT_ACCOUNTS_ENABLED = True
+EXPORT_ACCOUNTS_DIR = EXPORT_BASE_DIR / "accounts"
+EXPORT_ZIMBRA_ENABLED = False
+EXPORT_ZIMBRA_DIR = EXPORT_BASE_DIR / "zimbra"
+EXPORT_TEAMS_ENABLED = False
+EXPORT_TEAMS_DIR = EXPORT_BASE_DIR / "teams"
+EXPORT_ZIMBRA_STAFF_DOMAIN = STAFF_EMAIL_DOMAIN
+EXPORT_ZIMBRA_STUDENT_DOMAIN = STUDENT_EMAIL_DOMAIN
+EXPORT_TEAMS_STAFF_DOMAIN = STAFF_EMAIL_DOMAIN
+EXPORT_TEAMS_STUDENT_DOMAIN = STUDENT_EMAIL_DOMAIN
+EXPORT_ZIMBRA_STAFF_SCRIPT = EXPORT_ZIMBRA_DIR / "zimbra_staff.sh"
+EXPORT_ZIMBRA_STUDENT_SCRIPT = EXPORT_ZIMBRA_DIR / "zimbra_students.sh"
 ```
 
-Create the export directory with mode 700, owned by the account running
-Gunicorn. The app creates its files with mode 600 and rejects unprotected
-existing files/directories. Restart the service after updating the config.
+Enable only the desired exporters. The account CSV uses the common email
+domains; Zimbra and Teams may override their respective domains independently.
+Create the base directory with mode 700 and ownership matching the Gunicorn
+service user, for example (replace `ldap-admin` with your service account):
+
+```bash
+sudo install -d -m 700 -o ldap-admin /var/lib/ldap_admin_flask/exports
+```
+
+The app creates private subdirectories, CSVs (mode 600), and executable Zimbra
+scripts (mode 700). Writes are serialized across Gunicorn workers. New output
+directories must be mode 700; unsafe files or directories are rejected, and
+the administrator is warned without falsely reporting LDAP creation failure.
+These are server-side exports, not a public download directory.
+
+### Upgrading an existing configuration
+
+Do not overwrite your private `config.py` with an example. Old settings still
+work, including `NEW_USERS_AUDIT_DIR`, `ZIMBRA_*_SCRIPT`, `ZIMBRA_*_DOMAIN`,
+and `TEAMS_EXPORT_DIR` / `TEAMS_*_DOMAIN` / location settings. They retain their
+existing paths and old enablement rules until you explicitly migrate:
+
+- Account CSVs remain enabled unless explicitly disabled.
+- Legacy Zimbra requires both old script paths; Teams requires the old
+  directory setting. Merely defining the new base directory does not enable
+  either optional exporter.
+- New explicit settings take precedence over their legacy counterparts;
+  legacy destinations are retained when only the common base changes.
+- The two common domains are used for the account CSV; explicit service
+  domain overrides (new, then legacy) are used by that service.
+- For older Zimbra settings, explicitly configure the actual mail domains;
+  the previous implicit Lorien-specific fallback is no longer used.
+
+For legacy audit/Zimbra paths, existing service-owned directories with
+owner access and no group/other write permission (e.g. mode 750) remain
+accepted. Service-owned existing output files are tightened to mode 600
+(CSV) or 700 (script) before an append. This may remove group access to
+older files. Teams retains its previous strict permission checks.
+Symlinks, hard-linked files and unsafe directory permissions are rejected.
+Existing directories are not silently chmodded, and no old files are moved
+or scanned. Secure and archive them yourself when migrating. For the new
+settings, prepare the chosen destination and any existing files with the
+required private permissions before enabling exports.
+
+### Microsoft 365 / Teams provisioning
+
+Set `EXPORT_TEAMS_ENABLED = True` and configure the common domains,
+or override `EXPORT_TEAMS_STAFF_DOMAIN` and `EXPORT_TEAMS_STUDENT_DOMAIN`.
+Restart the service after updating the configuration. No Microsoft
+credentials or API connection are required.
 
 Files are grouped by the primary staff/class cohort, for example:
 
@@ -134,8 +194,8 @@ A pair holds at most 249 users; additional users go into matching
 pending exports, then securely archive or remove **both** files together
 after confirming both imports. Inconsistent pairs are rejected rather than
 appending to them. Export failures are reported after LDAP creation;
-check the log and recover the records from the original protected audit CSV
-without trying to create the LDAP user again.
+check the log and recover the records from the original protected account CSV
+(if enabled and successfully written) without trying to create the LDAP user again.
 
 Never commit these files or send password CSVs by ordinary email. No
 Microsoft exports are generated in TEST MODE or for unsuccessful LDAP adds.

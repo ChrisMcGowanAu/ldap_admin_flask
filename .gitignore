@@ -9,3 +9,8 @@ config.py
 # Microsoft 365 exports can contain plaintext passwords
 teams_users_*.csv
 teams_passwords_*.csv
+
+# Account spreadsheet and default Zimbra exports also contain passwords
+ldap_new_users_*.csv
+zimbra_staff.sh
+zimbra_students.sh

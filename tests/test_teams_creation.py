@@ -94,3 +94,16 @@ def test_export_failure_warns_but_does_not_report_ldap_failure(creation):
     assert "sensitive details" not in message
     audit.assert_called_once()
     zimbra.assert_called_once()
+
+
+def test_independent_export_failures_do_not_repeat_ldap_creation(creation):
+    connection, audit, zimbra, teams = creation
+    audit.side_effect = OSError("private details")
+    zimbra.side_effect = OSError("private details")
+    ok, message = create()
+    assert ok
+    assert "Account CSV export failed" in message
+    assert "Zimbra export failed" in message
+    assert "private details" not in message
+    connection.add.assert_called_once()
+    teams.assert_called_once()

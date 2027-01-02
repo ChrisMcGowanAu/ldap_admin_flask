@@ -164,8 +164,9 @@ Before using LIVE mode:
 - Confirm `TEST_MODE` behaviour.
 - Confirm `ADMIN_UID_ALLOWLIST`.
 - Confirm your LDAP bind account has only the permissions it needs.
-- Confirm generated password/export files are disabled unless your site needs them.
-- Confirm any generated output directory is root-owned and not world-readable.
+- Confirm each `EXPORT_*_ENABLED` flag matches your provisioning needs.
+- Create `EXPORT_BASE_DIR` with mode 700 and ownership matching the Gunicorn service account (see README). CSVs are mode 600 and Zimbra scripts mode 700.
+- Existing configs retain legacy paths; check the README upgrade notes before moving or enabling exports.
 
 ## 10. Troubleshooting
 

@@ -1,80 +1,62 @@
+"""Account spreadsheet export (historically called the new-user audit CSV)."""
+
 from __future__ import annotations
 
-import csv
 import os
 from typing import Any
 
-from ldap_core import config, get_service_connection, logger
-from policy import compute_email_for_uid
+import config
+from export_common import (
+    account_address,
+    append_bytes,
+    csv_bytes,
+    is_staff,
+    private_directory,
+    private_file,
+)
+from export_config import accounts_export
+from ldap_core import logger
 
-_get_service_connection = get_service_connection
+HEADER = (
+    "Timestamp",
+    "Admin",
+    "Class",
+    "First",
+    "Last",
+    "Username",
+    "Password",
+    "Email",
+    "FullName",
+)
 
 
 def audit_log_new_user(row: dict[str, Any]) -> None:
-    """Append one 'new user created' record to the per-group CSV audit file.
+    """Append a successful creation to the existing staff/class CSV format."""
+    settings = accounts_export(config)
+    if settings is None:
+        return
 
-    Files are written to NEW_USERS_AUDIT_DIR (configured in config.py).
-    Staff records go to ``ldap_new_users_staff.csv``; student records go to
-    ``ldap_new_users_students_<gidNumber>.csv``.
-
-    NOTE: The CSV contains the plaintext temporary password so that it can be
-    distributed to users.  The audit directory must be root-owned with mode
-    700 and the files should be treated as sensitive.
-
-    This function never raises — failures are logged as warnings only.
-    """
-    gid = str(row.get("gidNumber", "unknown"))
-    logger.info("audit_log_new_user gid=%s", gid)
-
-    if gid == str(config.STAFF_GID_NUMBER):
-        fname = "ldap_new_users_staff.csv"
-    else:
-        fname = "ldap_new_users_students_" + gid + ".csv"
-
-    base_dir = getattr(config, "NEW_USERS_AUDIT_DIR", "/var/log/ldap_admin")
-    path = os.path.join(base_dir, fname)
-
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        file_exists = os.path.exists(path)
-
-        uid = row.get("uid", "")
-        class_key = row.get("class_key", "")
-        gid_number = row.get("gid_number", "")
-        email = compute_email_for_uid(uid, class_key=class_key, gid_number=gid_number)
-        fullname = f"{row.get('givenName', '')} {row.get('sn', '')}".strip()
-
-        header = [
-            "Timestamp",
-            "Admin",
-            "Class",
-            "First",
-            "Last",
-            "Username",
-            "Password",
-            "Email",
-            "FullName",
-        ]
-
-        with open(path, "a", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=header)
-            if not file_exists:
-                w.writeheader()
-            w.writerow(
-                {
-                    "Timestamp": row.get("timestamp", ""),
-                    "Admin": row.get("admin_user", ""),
-                    "Class": class_key,
-                    "First": row.get("givenName", ""),
-                    "Last": row.get("sn", ""),
-                    "Username": uid,
-                    "Password": row.get("password", ""),
-                    "Email": email,
-                    "FullName": fullname,
-                }
-            )
-
-        logger.info("audit_log_new_user wrote record uid=%s path=%s", uid, path)
-
-    except Exception as e:
-        logger.warning("Failed to write new-user audit CSV (%s): %s", path, e)
+    gid = int(row["gidNumber"])
+    class_key = row.get("class_key", "")
+    staff = is_staff(config, class_key, gid)
+    name = "ldap_new_users_staff.csv" if staff else f"ldap_new_users_students_{gid}.csv"
+    uid = row.get("uid", "")
+    given = row.get("givenName", "")
+    family = row.get("sn", "")
+    email = account_address(uid, settings.domains, staff)
+    values = (
+        row.get("timestamp", ""),
+        row.get("admin_user", ""),
+        class_key,
+        given,
+        family,
+        uid,
+        row.get("password", ""),
+        email,
+        f"{given} {family}".strip(),
+    )
+    with private_directory(settings.directory, legacy=settings.legacy_path) as dir_fd:
+        with private_file(dir_fd, name, legacy=settings.legacy_path) as file:
+            empty = file.seek(0, os.SEEK_END) == 0
+            append_bytes(file, csv_bytes(HEADER, values, new_file=empty))
+    logger.info("Account spreadsheet record written for uid=%s", uid)
