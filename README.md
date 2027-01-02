@@ -8,6 +8,16 @@ A Flask-based LDAP administration tool for schools and small organisations.
 
 This project was originally built for Lorien Novalis School in NSW, Australia, to make common OpenLDAP administration tasks safer and easier than one-off shell scripts.
 
+## Using LDAP Admin?
+
+We would love to hear from you, especially if you use LDAP Admin in a school
+or another educational environment. Bug reports, feature suggestions and
+feedback are welcome — even if everything is working well!
+
+Please use [GitHub Issues](https://github.com/ChrisMcGowanAu/ldap_admin_flask/issues)
+to tell us about your experience. When reporting a problem, please do not include
+passwords, LDAP credentials or personal student/staff information.
+
 ## Features
 
 - Create LDAP users.
